@@ -134,14 +134,16 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report
-          path: .local/qa-report/
+          path: |
+            .local/qa-report/
+            .local/qa-setup/
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
 
   ci-gate:
     name: CI Gate
-    needs: [lint, format, typecheck, api-tests, build]
+    needs: [lint, format, typecheck, api-tests, build, playwright-qa]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -153,6 +155,7 @@ jobs:
           TYPECHECK_RESULT: ${{ needs.typecheck.result }}
           API_RESULT: ${{ needs.api-tests.result }}
           BUILD_RESULT: ${{ needs.build.result }}
+          PLAYWRIGHT_RESULT: ${{ needs.playwright-qa.result }}
         run: |
           {
             printf '## CI results\n\n'
@@ -162,8 +165,9 @@ jobs:
             printf '| Typecheck | %s |\n' "$TYPECHECK_RESULT"
             printf '| API tests | %s |\n' "$API_RESULT"
             printf '| Build | %s |\n' "$BUILD_RESULT"
+            printf '| Playwright QA | %s |\n' "$PLAYWRIGHT_RESULT"
           } >> "$GITHUB_STEP_SUMMARY"
-          for result in "$LINT_RESULT" "$FORMAT_RESULT" "$TYPECHECK_RESULT" "$API_RESULT" "$BUILD_RESULT"; do
+          for result in "$LINT_RESULT" "$FORMAT_RESULT" "$TYPECHECK_RESULT" "$API_RESULT" "$BUILD_RESULT" "$PLAYWRIGHT_RESULT"; do
             if [[ "$result" != "success" ]]; then
               echo "::error::Required CI check failed, cancelled or skipped."
               exit 1
