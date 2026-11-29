@@ -8,10 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { PhotoPreviewContent } from "@/components/photo-preview-content";
 import { searchByImage, type ImageSearchDetection, type ImageSearchState } from "./actions";
+import { filterDetectionsByConfidence, parseConfidenceThreshold } from "./filter";
 import { validateImageFile } from "@/lib/image";
 import { MAX_SEARCH_IMAGE_BYTES } from "./limits";
 
@@ -72,6 +80,7 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
   const inputRef = useRef<HTMLInputElement>(null);
   const submittedUrlRef = useRef<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
+  const [minConfidenceInput, setMinConfidenceInput] = useState("80");
 
   useEffect(() => setReady(true), []);
 
@@ -105,6 +114,7 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
 
   function clearSubmittedView() {
     setSubmittedView(null);
+    setMinConfidenceInput("80");
   }
 
   if (!enabled) {
@@ -134,6 +144,15 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
     submittedView.width > 0 &&
     typeof submittedView.height === "number" &&
     submittedView.height > 0;
+  const trimmedFilter = minConfidenceInput.trim();
+  const minThreshold = parseConfidenceThreshold(minConfidenceInput);
+  const filterError =
+    trimmedFilter.length > 0 && minThreshold === null
+      ? "Enter a percentage between 0 and 100."
+      : null;
+  const filteredDetections = submittedView
+    ? filterDetectionsByConfidence(submittedView.detections, minThreshold)
+    : [];
 
   return (
     <div className="flex flex-col gap-5">
@@ -374,103 +393,167 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
           </div>
 
           {submittedView.detections.length > 0 && (
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {submittedView.detections.map((det, index) => {
-                if (det.source === "whole-image" && det.product && det.similarity !== null) {
-                  return (
-                    <li key={index}>
-                      <Link
-                        href={`/search/${det.product.productId}?from=image-search`}
-                        className="flex h-full items-center gap-4 rounded-xl border border-line bg-card p-4 hover:border-brand"
-                      >
-                        <MatchThumbnail url={det.product.imageUrl} name={det.product.name} />
-                        <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-                          <span className="w-fit rounded bg-brand-tint px-2 py-0.5 text-xs font-medium text-brand-ink">
-                            Whole image
-                          </span>
-                          <span className="font-medium text-brand-ink">{det.product.name}</span>
-                          {det.product.brand && (
-                            <span className="text-sm text-ink-muted">{det.product.brand}</span>
-                          )}
-                          <span className="text-xs text-ink-muted">
-                            Product code {det.product.sku}
-                          </span>
-                          <span className="text-xs font-medium text-ink-muted">
-                            {formatSimilarity(det.similarity)}
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                }
+            <>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <Field data-invalid={Boolean(filterError)} className="w-full max-w-xs">
+                  <FieldLabel htmlFor="min-similarity-filter">
+                    Minimum similarity (0–100%)
+                  </FieldLabel>
+                  <InputGroup>
+                    <InputGroupInput
+                      id="min-similarity-filter"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={minConfidenceInput}
+                      aria-invalid={Boolean(filterError)}
+                      onChange={(event) => setMinConfidenceInput(event.currentTarget.value)}
+                    />
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupText>%</InputGroupText>
+                      {minConfidenceInput.length > 0 && (
+                        <InputGroupButton
+                          aria-label="Clear minimum similarity"
+                          title="Clear minimum similarity"
+                          size="icon-xs"
+                          onClick={() => setMinConfidenceInput("")}
+                        >
+                          <X aria-hidden />
+                        </InputGroupButton>
+                      )}
+                    </InputGroupAddon>
+                  </InputGroup>
+                  <FieldError>{filterError}</FieldError>
+                </Field>
+                {minThreshold !== null && (
+                  <p className="text-sm text-ink-muted">
+                    Showing {filteredDetections.length} of {submittedView.detections.length}{" "}
+                    {submittedView.detections.length === 1 ? "detection" : "detections"}
+                  </p>
+                )}
+              </div>
 
-                if (det.product && det.similarity !== null) {
-                  return (
-                    <li key={index}>
-                      <div className="flex h-full flex-col gap-3 rounded-xl border border-line bg-card p-4">
-                        <div className="flex items-center gap-3">
+              {filteredDetections.length > 0 ? (
+                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredDetections.map(({ detection: det, itemNumber }) => {
+                    if (det.source === "whole-image" && det.product && det.similarity !== null) {
+                      return (
+                        <li key={itemNumber}>
+                          <Link
+                            href={`/search/${det.product.productId}?from=image-search`}
+                            className="flex h-full items-center gap-4 rounded-xl border border-line bg-card p-4 hover:border-brand"
+                          >
+                            <MatchThumbnail url={det.product.imageUrl} name={det.product.name} />
+                            <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
+                              <span className="w-fit rounded bg-brand-tint px-2 py-0.5 text-xs font-medium text-brand-ink">
+                                Whole image
+                              </span>
+                              <span className="font-medium text-brand-ink">{det.product.name}</span>
+                              {det.product.brand && (
+                                <span className="text-sm text-ink-muted">{det.product.brand}</span>
+                              )}
+                              <span className="text-xs text-ink-muted">
+                                Product code {det.product.sku}
+                              </span>
+                              <span className="text-xs font-medium text-ink-muted">
+                                {formatSimilarity(det.similarity)}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    }
+
+                    if (det.product && det.similarity !== null) {
+                      return (
+                        <li key={itemNumber}>
+                          <div className="flex h-full flex-col gap-3 rounded-xl border border-line bg-card p-4">
+                            <div className="flex items-center gap-3">
+                              <DetectedCropThumbnail
+                                imageUrl={submittedView.submittedUrl}
+                                boundingBox={det.boundingBox}
+                                imageWidth={submittedView.width}
+                                imageHeight={submittedView.height}
+                                itemNumber={itemNumber}
+                                title={`Detected item #${itemNumber} — ${det.product.name}`}
+                                description="Cropped object region from the uploaded photo."
+                              />
+                              <div className="flex min-w-0 flex-col gap-0.5">
+                                <span className="text-xs font-semibold text-ink-muted">
+                                  #{itemNumber} · Detected crop
+                                </span>
+                                <span className="text-xs text-ink-muted">
+                                  Click thumbnail to enlarge
+                                </span>
+                              </div>
+                            </div>
+                            <Link
+                              href={`/search/${det.product.productId}?from=image-search`}
+                              className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-line bg-page p-2.5 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <MatchThumbnail url={det.product.imageUrl} name={det.product.name} />
+                              <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
+                                <span className="font-medium text-brand-ink">
+                                  {det.product.name}
+                                </span>
+                                {det.product.brand && (
+                                  <span className="text-sm text-ink-muted">
+                                    {det.product.brand}
+                                  </span>
+                                )}
+                                <span className="text-xs text-ink-muted">
+                                  Product code {det.product.sku}
+                                </span>
+                                <span className="text-xs font-medium text-ink-muted">
+                                  {formatSimilarity(det.similarity)}
+                                </span>
+                              </span>
+                            </Link>
+                          </div>
+                        </li>
+                      );
+                    }
+
+                    return (
+                      <li key={itemNumber}>
+                        <div className="flex h-full items-center gap-4 rounded-xl border border-line bg-card p-4">
                           <DetectedCropThumbnail
                             imageUrl={submittedView.submittedUrl}
                             boundingBox={det.boundingBox}
                             imageWidth={submittedView.width}
                             imageHeight={submittedView.height}
-                            itemNumber={index + 1}
-                            title={`Detected item #${index + 1} — ${det.product.name}`}
+                            itemNumber={itemNumber}
                             description="Cropped object region from the uploaded photo."
                           />
-                          <div className="flex min-w-0 flex-col gap-0.5">
-                            <span className="text-xs font-semibold text-ink-muted">
-                              #{index + 1} · Detected crop
-                            </span>
-                            <span className="text-xs text-ink-muted">
-                              Click thumbnail to enlarge
-                            </span>
-                          </div>
-                        </div>
-                        <Link
-                          href={`/search/${det.product.productId}?from=image-search`}
-                          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-line bg-page p-2.5 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <MatchThumbnail url={det.product.imageUrl} name={det.product.name} />
                           <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-                            <span className="font-medium text-brand-ink">{det.product.name}</span>
-                            {det.product.brand && (
-                              <span className="text-sm text-ink-muted">{det.product.brand}</span>
-                            )}
-                            <span className="text-xs text-ink-muted">
-                              Product code {det.product.sku}
+                            <span className="text-xs font-semibold text-ink-muted">
+                              #{itemNumber}
                             </span>
-                            <span className="text-xs font-medium text-ink-muted">
-                              {formatSimilarity(det.similarity)}
-                            </span>
+                            <span className="font-medium text-ink">Unknown product</span>
+                            <span className="text-xs text-ink-muted">No close catalog match</span>
                           </span>
-                        </Link>
-                      </div>
-                    </li>
-                  );
-                }
-
-                return (
-                  <li key={index}>
-                    <div className="flex h-full items-center gap-4 rounded-xl border border-line bg-card p-4">
-                      <DetectedCropThumbnail
-                        imageUrl={submittedView.submittedUrl}
-                        boundingBox={det.boundingBox}
-                        imageWidth={submittedView.width}
-                        imageHeight={submittedView.height}
-                        itemNumber={index + 1}
-                        description="Cropped object region from the uploaded photo."
-                      />
-                      <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-                        <span className="text-xs font-semibold text-ink-muted">#{index + 1}</span>
-                        <span className="font-medium text-ink">Unknown product</span>
-                        <span className="text-xs text-ink-muted">No close catalog match</span>
-                      </span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="flex flex-col items-start gap-3 rounded-xl border border-line bg-card p-5">
+                  <p className="text-sm text-ink-muted">
+                    No products meet the minimum similarity of {trimmedFilter}%.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setMinConfidenceInput("")}
+                  >
+                    Clear filter
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </section>
       )}

@@ -139,6 +139,16 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       await expect(match).toHaveAttribute("href", "/search/" + product.id + "?from=image-search");
       await expect(preview).toHaveAttribute("src", previewUrl!);
       await expect(match.getByRole("img", { name: key })).toHaveJSProperty("naturalWidth", 8);
+      const similarityFilter = page.getByLabel("Minimum similarity (0–100%)", { exact: true });
+      await expect(similarityFilter).toHaveValue("80");
+      await similarityFilter.fill("90");
+      await expect(page.getByText("Showing 1 of 1 detection")).toBeVisible();
+      await expect(match).toBeVisible();
+      await similarityFilter.fill("101");
+      await expect(page.getByText("Enter a percentage between 0 and 100.")).toBeVisible();
+      await page.getByRole("button", { name: "Clear minimum similarity", exact: true }).click();
+      await expect(similarityFilter).toHaveValue("");
+      await expect(match).toBeVisible();
       const tabRequests: string[] = [];
       const recordTabRequest = (request: Request) => {
         if (request.headers()["next-action"] || new URL(request.url()).pathname === "/search") {
