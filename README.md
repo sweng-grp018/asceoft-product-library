@@ -2,7 +2,12 @@
 
 <div align="center">
 
-# Lensistry
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/images/lensistry-logo-inverse.png">
+    <img src="public/images/lensistry-logo.png" alt="Lensistry" width="420">
+  </picture>
+</h1>
 
 **See it. Search it. Know it.**
 
