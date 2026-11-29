@@ -5,7 +5,7 @@ const apiURL = process.env.API_INTERNAL_URL ?? process.env.API_URL ?? "http://lo
 const workspacePages = [
   ["/products", "Products"],
   ["/repository", "Photos"],
-  ["/detection", "Find from a photo"],
+  ["/detection", "Photo search"],
 ] as const;
 
 async function apiStatus(page: Page, path: string, token?: string) {

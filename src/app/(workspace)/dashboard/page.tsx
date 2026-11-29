@@ -20,7 +20,7 @@ export default function Dashboard() {
       />
       <section className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-brand-strong px-6 py-7 text-white sm:px-8">
         <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Find from a photo</h2>
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Photo search</h2>
           <p className="text-sm text-white/80">Look for products from a pack or shelf photo.</p>
         </div>
         <Button asChild variant="secondary" size="xl">

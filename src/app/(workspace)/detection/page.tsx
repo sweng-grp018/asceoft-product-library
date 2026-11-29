@@ -12,13 +12,13 @@ import { Button } from "@/components/ui/button";
 import { formatShelfPhotoDate } from "@/modules/repository/features/photo-library/shelf-photos";
 import { ShelfAnalysisForm } from "@/modules/repository/features/shelf-analysis/shelf-analysis-form";
 
-export const metadata: Metadata = { title: "Find from a photo" };
+export const metadata: Metadata = { title: "Photo search" };
 
 export default function PhotoSearch() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
-        title="Find from a photo"
+        title="Photo search"
         description="Find one product from a pack photo or look for several products in a saved shelf photo."
       />
       <Card className="max-w-4xl border-line">
