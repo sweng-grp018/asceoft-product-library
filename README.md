@@ -218,13 +218,15 @@ On a fresh checkout, install dependencies with `bun install --frozen-lockfile` a
 
 **Proposed POC acceptance gates (to confirm with client; none measured yet):** evaluate a held-out, SKU-stratified set of annotated shelf photos including lookalike packaging, occlusion, varying angles and lighting; target detector `mAP@0.5 ≥ 0.75` and recall `≥ 0.80`; top-1 SKU identification accuracy `≥ 0.90` on correctly detected known objects; unknown-product false acceptance `≤ 5%`. Also report end-to-end precision/recall, error by SKU and camera-angle subgroup, latency p50/p95, and manual-correction rate. Calibrate the matching threshold only on a validation split, then freeze it for test data.
 
+QA account setup verifies the authenticated session separately from navigation, with an explicit 30-second deadline for each step. If setup fails, `.local/qa-setup/` contains a masked screenshot and `diagnostics.json` identifying the phase, role, failed step, session status, request statuses and browser errors. Passwords, cookies, access tokens and response bodies are not recorded. In GitHub Actions, download the `playwright-report` artifact and inspect `qa-setup/` for setup failures or `qa-report/index.html` for test failures. Playwright QA runs as a separate check and does not affect CI Gate.
+
 ## Roadmap and limitations
 
 Remaining work includes connecting and evaluating the team’s trained browser detector, implementing crop-based product identification and email-based account recovery, and verifying the final hosted deployment. Photo search does not show synthetic boxes or scores. The optional legacy server service is enabled only with `AI_SERVICE_URL`. Account and catalog flows require the configured database and running API; photo flows also need reachable object storage. Cleanup of abandoned saved-photo uploads, natural-language retrieval and versioned Skaffld integration remain outside the implemented scope. See `docs/browser-inference.md` for the model handoff. A passing build does not establish deployment readiness or model accuracy.
 
 ## Gitflow
 
-Use `feature/*` branches from `development`, propose pull requests back to `development`, and require passing CI, QA review and at least one approval before merge. `release/*` branches stage approved releases, while `hotfix/*` handles urgent mainline fixes. Never push directly to the protected `main` or `development` branches. Web CI checks lint, formatting, web/API types, unit tests and the web build; standalone Python tooling is checked separately; configure branch protections in GitHub separately.
+Use `feature/*` branches from `development`, propose pull requests back to `development`, and require passing CI, QA review and at least one approval before merge. `release/*` branches stage approved releases, while `hotfix/*` handles urgent mainline fixes. Never push directly to the protected `main` or `development` branches. Web CI checks lint, formatting, web/API types, unit tests, the web build and Playwright QA; standalone Python tooling is checked separately; configure branch protections in GitHub separately.
 
 ## Contributing
 

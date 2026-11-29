@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Keep the development badge from covering controls in CI browser tests.
+  devIndicators: process.env.CI ? false : undefined,
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
