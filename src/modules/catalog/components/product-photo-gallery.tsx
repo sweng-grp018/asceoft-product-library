@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import { Check, Images, Package, Trash2, ZoomIn } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -62,8 +62,14 @@ export function ProductPhotoGallery({
   const emptyRef = useRef<HTMLDivElement>(null);
   const galleryRef = useRef<HTMLDivElement>(null);
   const selectRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const photos = savedPhotos.filter((photo) => !deletedIds.includes(photo.id));
   const selection = selectedIds.filter((id) => photos.some((photo) => photo.id === id));
+
+  useEffect(() => {
+    if (selecting) cancelRef.current?.focus();
+    else selectRef.current?.focus();
+  }, [selecting]);
 
   function cancelSelection() {
     setSelecting(false);
@@ -177,17 +183,7 @@ export function ProductPhotoGallery({
                 ? `${selection.length} selected`
                 : message || "Select photos to delete them."}
             </p>
-            {selecting ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={deleting}
-                onClick={cancelSelection}
-              >
-                Cancel
-              </Button>
-            ) : (
+            {!selecting && (
               <Button
                 ref={selectRef}
                 type="button"
@@ -266,6 +262,17 @@ export function ProductPhotoGallery({
         </div>
         {onDelete && (
           <DialogFooter>
+            {selecting && (
+              <Button
+                ref={cancelRef}
+                type="button"
+                variant="outline"
+                disabled={deleting}
+                onClick={cancelSelection}
+              >
+                Cancel
+              </Button>
+            )}
             <ConfirmActionDialog
               title={`Delete ${selection.length === 1 ? "photo" : `${selection.length} photos`}?`}
               description="The selected product photos will be permanently deleted. This cannot be undone."

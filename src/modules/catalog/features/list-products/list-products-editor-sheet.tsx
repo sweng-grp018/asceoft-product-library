@@ -76,6 +76,7 @@ export function ListProductsEditorSheet({
               key={editor.session}
               pending={pending}
               row={editor.row}
+              canManageReferenceImages={canManageReferenceImages}
               onSave={(draft) => onUpdate(editor.row.id, draft)}
               onOpenProductPage={onOpenProductPage}
             />
@@ -88,11 +89,13 @@ export function ListProductsEditorSheet({
 
 function CatalogEditForm({
   row,
+  canManageReferenceImages,
   onSave,
   onOpenProductPage,
   pending,
 }: {
   row: CatalogRow;
+  canManageReferenceImages: boolean;
   onSave: (draft: CatalogDraft) => void;
   onOpenProductPage: () => void;
   pending?: boolean;
@@ -186,7 +189,11 @@ function CatalogEditForm({
             <span className="text-[11px] text-ink-muted">Product photos</span>
           </header>
 
-          <ListProductsEditPhotos productId={row.id} productName={row.name} />
+          <ListProductsEditPhotos
+            productId={row.id}
+            productName={row.name}
+            canManageReferenceImages={canManageReferenceImages}
+          />
           <div className="flex justify-center">
             <Button
               type="button"

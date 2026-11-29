@@ -3,14 +3,16 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ProductPhotoGallery } from "../../components/product-photo-gallery";
-import { loadProductPhotos } from "../product-management/actions";
+import { deleteReferencePhotos, loadProductPhotos } from "../product-management/actions";
 
 export function ListProductsEditPhotos({
   productId,
   productName,
+  canManageReferenceImages,
 }: {
   productId: string;
   productName: string;
+  canManageReferenceImages: boolean;
 }) {
   const [result, setResult] = useState<Awaited<ReturnType<typeof loadProductPhotos>> | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -58,5 +60,11 @@ export function ListProductsEditPhotos({
       </div>
     );
   }
-  return <ProductPhotoGallery photos={result.photos ?? []} productName={productName} />;
+  return (
+    <ProductPhotoGallery
+      photos={result.photos ?? []}
+      productName={productName}
+      onDelete={canManageReferenceImages ? deleteReferencePhotos.bind(null, productId) : undefined}
+    />
+  );
 }
