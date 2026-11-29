@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CheckIcon, Pencil } from "lucide-react";
+import { cn } from "cn";
 import type { Product } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -100,22 +101,34 @@ export function ProductInformationCard({
             </CardAction>
           )}
         </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="break-words text-2xl font-semibold tracking-tight text-brand-ink sm:text-3xl">
-              {product.name}
-            </h1>
-            <p className="text-sm text-ink-muted">{product.brand || "No brand"}</p>
+        <CardContent className="flex flex-col gap-4">
+          <div className={cn("grid gap-4", !editing && "lg:grid-cols-2 lg:items-center lg:gap-6")}>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="break-words text-3xl leading-tight font-semibold tracking-tight text-brand-ink sm:text-4xl">
+                {product.name}
+              </h1>
+              <p className="text-base leading-snug font-medium text-ink-muted">
+                {product.brand || "No brand"}
+              </p>
+            </div>
+            {!editing && (
+              <p className="max-w-[75ch] whitespace-pre-wrap text-base leading-relaxed text-ink-muted">
+                {product.description || "No description added yet."}
+              </p>
+            )}
           </div>
           {editing ? (
             <form
               ref={formRef}
               onSubmit={submit}
-              className="flex flex-col gap-5"
+              className="flex flex-col gap-4"
               aria-label="Edit product"
             >
-              <p className="text-xs text-ink-muted">* Name and brand are required</p>
-              <fieldset disabled={pending} className="min-w-0">
+              <p className="text-sm text-ink-muted">* Name and brand are required</p>
+              <fieldset
+                disabled={pending}
+                className="min-w-0 [&_input]:text-base [&_label]:text-sm [&_label]:tracking-normal [&_label]:normal-case [&_textarea]:text-base"
+              >
                 <CatalogEditFields idPrefix="inline-product" draft={draft} onChange={update} />
               </fieldset>
               <FieldError>{error}</FieldError>
@@ -141,26 +154,25 @@ export function ProductInformationCard({
             </form>
           ) : (
             <>
-              <p className="max-w-[75ch] whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">
-                {product.description || "No description added yet."}
-              </p>
-              <dl className="grid grid-cols-2 gap-5 text-sm lg:grid-cols-4">
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-base leading-6 font-medium lg:grid-cols-4">
                 <div>
-                  <dt className="text-xs text-ink-muted">Product code</dt>
+                  <dt className="text-sm leading-5 font-semibold text-ink-muted">Product code</dt>
                   <dd className="mt-1 break-words font-mono text-brand-ink">{product.sku}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-ink-muted">Category</dt>
+                  <dt className="text-sm leading-5 font-semibold text-ink-muted">Category</dt>
                   <dd className="mt-1">{product.category || "Other groceries"}</dd>
                 </div>
                 <div>
-                  <dt className="mb-2 text-xs text-ink-muted">Photo search status</dt>
+                  <dt className="mb-1 text-sm leading-5 font-semibold text-ink-muted">
+                    Photo search status
+                  </dt>
                   <dd>
                     <StatusPill status={product.indexStatus} />
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-ink-muted">Saved photos</dt>
+                  <dt className="text-sm leading-5 font-semibold text-ink-muted">Saved photos</dt>
                   <dd className="mt-1">{product.images.length}</dd>
                 </div>
               </dl>

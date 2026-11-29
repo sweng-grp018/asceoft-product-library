@@ -70,9 +70,12 @@ export function ProductDetailsView({
             </CardDescription>
           </CardHeader>
           <CardContent
-            className={cn("grid items-start gap-5", !publicView && "lg:grid-cols-2 lg:gap-8")}
+            className={cn(
+              "grid items-start gap-5",
+              !publicView && "gap-4 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]",
+            )}
           >
-            <div className={cn(!publicView && "w-full max-w-md")}>
+            <div className={cn(!publicView && "w-full max-w-sm")}>
               <ProductPhotoGallery
                 photos={photos}
                 productName={product.name}
@@ -85,7 +88,7 @@ export function ProductDetailsView({
               />
             </div>
             {canManageReferenceImages && (
-              <div className="flex min-w-0 flex-col gap-5">
+              <div className="flex min-w-0 max-w-lg flex-col gap-4">
                 <ProductPhotoActions
                   productId={product.id}
                   canPrepare={canPrepare}
