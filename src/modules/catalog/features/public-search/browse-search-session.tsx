@@ -10,7 +10,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  usePathname,
+  useRouter,
+  useSearchParams,
+  type ReadonlyURLSearchParams,
+} from "next/navigation";
 
 const SESSION_KEY = "lensistry:browse-search";
 
@@ -18,6 +23,12 @@ export const BrowseSearchSessionContext = createContext({ visit: 0, resetFilters
 
 function isBrowsePath(path: string) {
   return path === "/search" || path.startsWith("/search/");
+}
+
+function hasSearchFilter(searchParams: ReadonlyURLSearchParams) {
+  if (searchParams.get("q") || Number(searchParams.get("page")) > 1) return true;
+  const params = new URLSearchParams(window.location.search);
+  return Boolean(params.get("q")) || Number(params.get("page")) > 1;
 }
 
 function readStoredState(): "browsing" | "reset" | null {
@@ -91,14 +102,21 @@ function BrowseSearchNavigation({
       return;
     }
 
-    if (searchParams.get("q") || Number(searchParams.get("page")) > 1) {
+    if (hasSearchFilter(searchParams)) {
       if (!resetFilters) onLeave();
-      router.replace("/search");
     } else {
       writeStoredState("browsing");
       onResetFilters();
     }
-  }, [pathname, searchParams, router, onLeave, resetFilters, onResetFilters]);
+  }, [pathname, searchParams, onLeave, resetFilters, onResetFilters]);
+
+  useEffect(() => {
+    if (pathname !== "/search") return;
+    if (!resetFilters && readStoredState() !== "reset") return;
+    if (hasSearchFilter(searchParams)) {
+      router.replace("/search");
+    }
+  }, [pathname, searchParams, router, resetFilters]);
 
   useEffect(() => {
     function handlePageShow(event: PageTransitionEvent) {
@@ -116,6 +134,11 @@ function BrowseSearchNavigation({
 
 export function BrowseSearchSessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState({ visit: 0, resetFilters: false });
+  useLayoutEffect(() => {
+    if (isBrowsePath(window.location.pathname) && readStoredState() !== "reset") {
+      writeStoredState("browsing");
+    }
+  }, []);
   const endVisit = useCallback(
     () => setSession((current) => ({ visit: current.visit + 1, resetFilters: true })),
     [],
