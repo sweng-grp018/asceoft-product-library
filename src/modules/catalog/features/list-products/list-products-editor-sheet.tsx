@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { CheckIcon, ImageIcon, SlidersHorizontalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
@@ -15,7 +15,6 @@ import {
 } from "./list-products-form-fields";
 import {
   SheetEyebrow,
-  SheetPanel,
   SheetPanelBody,
   SheetPanelFooter,
   SheetPanelHeader,
@@ -100,6 +99,7 @@ function CatalogEditForm({
   onOpenProductPage: () => void;
   pending?: boolean;
 }) {
+  const formId = useId();
   const [draft, setDraft] = useState<CatalogDraft>(() => ({
     sku: row.sku,
     name: row.name,
@@ -119,7 +119,7 @@ function CatalogEditForm({
   }
 
   return (
-    <SheetPanel onSubmit={submit}>
+    <div className="flex h-full flex-col">
       <SheetPanelHeader
         eyebrow={<SheetEyebrow>Edit product</SheetEyebrow>}
         title="Edit product"
@@ -139,7 +139,7 @@ function CatalogEditForm({
       />
 
       <SheetPanelBody>
-        <section className="flex flex-col gap-5">
+        <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
           <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h2 className={sheetSectionHeadingClass}>
               <SlidersHorizontalIcon aria-hidden className="size-4 text-brand" />
@@ -178,7 +178,7 @@ function CatalogEditForm({
             value={draft.description}
             onChange={(value) => update("description", value)}
           />
-        </section>
+        </form>
 
         <section className="flex flex-col gap-3 border-t border-line-subtle pt-6">
           <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -214,11 +214,11 @@ function CatalogEditForm({
             Cancel
           </Button>
         </SheetClose>
-        <Button type="submit" variant="brand" size="xl" disabled={pending}>
+        <Button type="submit" form={formId} variant="brand" size="xl" disabled={pending}>
           <CheckIcon data-icon="inline-start" />
           {pending ? "Saving…" : "Save changes"}
         </Button>
       </SheetPanelFooter>
-    </SheetPanel>
+    </div>
   );
 }

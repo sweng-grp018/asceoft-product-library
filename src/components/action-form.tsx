@@ -10,14 +10,20 @@ export function ActionForm({
   children,
   submitLabel,
   variant = "brand",
+  onSuccess,
 }: {
   action: (data: FormData) => Promise<ActionResult>;
   children?: ReactNode;
   submitLabel: string;
   variant?: "brand" | "outline" | "danger";
+  onSuccess?: () => void;
 }) {
   const [result, submit, pending] = useActionState<ActionResult, FormData>(
-    async (_previous, data) => action(data),
+    async (_previous, data) => {
+      const result = await action(data);
+      if (!result.error) onSuccess?.();
+      return result;
+    },
     {},
   );
   return (

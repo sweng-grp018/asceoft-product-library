@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { api } from "@/lib/api";
+import { api, type Product } from "@/lib/api";
 import { auth } from "@/modules/auth/server/session";
 import { can, type Permission } from "@/modules/auth/permissions";
 import { actionError, type ActionResult } from "@/lib/action-result";
@@ -12,19 +12,29 @@ async function requireCatalogPermission(permission: Permission) {
   if (!session || !can(session.user.role, permission)) {
     throw new Error("Admin access required");
   }
+  return session;
 }
 
-export async function loadProductPhotos(
-  productId: string,
-): Promise<{ photos?: { id: string; url: string | null }[]; error?: string }> {
+export async function loadProductPhotos(productId: string): Promise<{
+  photos?: { id: string; url: string | null }[];
+  canPrepare?: boolean;
+  indexStatus?: Product["indexStatus"];
+  error?: string;
+}> {
   try {
-    await requireCatalogPermission("catalog:internal");
+    const session = await requireCatalogPermission("catalog:internal");
     const id = z.uuid().safeParse(productId);
     if (!id.success) return { error: "This product could not be found." };
-    const { images } = await api<{ images: { id: string; url: string | null }[] }>(
-      `/products/${id.data}/images`,
-    );
-    return { photos: images };
+    const { product, photos, serverInferenceEnabled } = await api<{
+      product: Product;
+      photos: { id: string; url: string | null }[];
+      serverInferenceEnabled: boolean;
+    }>(`/products/${id.data}`);
+    return {
+      photos,
+      indexStatus: product.indexStatus,
+      canPrepare: serverInferenceEnabled && can(session.user.role, "indexing:run"),
+    };
   } catch (error) {
     return actionError(error);
   }

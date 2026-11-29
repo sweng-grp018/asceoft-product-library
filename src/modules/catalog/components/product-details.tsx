@@ -5,9 +5,8 @@ import { PageHeading } from "@/components/layout/page-heading";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "../features/list-products/status-pill";
-import { PhotoUploadForm } from "@/modules/repository/features/photo-upload/photo-upload-form";
-import { ActionForm } from "@/components/action-form";
-import { deleteReferencePhotos, indexProduct } from "../features/product-management/actions";
+import { deleteReferencePhotos } from "../features/product-management/actions";
+import { ProductPhotoActions } from "./product-photo-actions";
 import { ProductPhotoGallery } from "./product-photo-gallery";
 import { ProductDetailsBackLink } from "./product-details-back-link";
 
@@ -105,22 +104,12 @@ export function ProductDetailsView({
               }
             />
             {canManageReferenceImages && (
-              <>
-                <PhotoUploadForm productId={product.id} />
-                {canPrepare && product.images.length > 0 && product.indexStatus !== "PROCESSING" ? (
-                  <ActionForm
-                    action={indexProduct.bind(null, product.id)}
-                    submitLabel="Prepare photos for search"
-                    variant="outline"
-                  />
-                ) : (
-                  <p className="text-xs leading-relaxed text-ink-muted">
-                    {canPrepare
-                      ? "Add a photo before preparing this product for photo search."
-                      : "Photo search is not available yet. You can still save photos and find products by name."}
-                  </p>
-                )}
-              </>
+              <ProductPhotoActions
+                productId={product.id}
+                canPrepare={canPrepare}
+                hasPhotos={product.images.length > 0}
+                processing={product.indexStatus === "PROCESSING"}
+              />
             )}
           </CardContent>
         </Card>

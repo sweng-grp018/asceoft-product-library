@@ -8,7 +8,13 @@ import { PhotoFileInput } from "@/components/photo-file-input";
 import { Button } from "@/components/ui/button";
 import { uploadPhoto } from "./upload-photo";
 
-export function PhotoUploadForm({ productId }: { productId?: string }) {
+export function PhotoUploadForm({
+  productId,
+  onSaved,
+}: {
+  productId?: string;
+  onSaved?: () => void;
+}) {
   const FileInput = productId ? PhotoFileInput : Input;
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -27,6 +33,7 @@ export function PhotoUploadForm({ productId }: { productId?: string }) {
       await uploadPhoto(file, productId);
       form.reset();
       setMessage("Photo saved.");
+      onSaved?.();
       router.refresh();
     } catch {
       setError(
