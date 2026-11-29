@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CheckIcon, Pencil } from "lucide-react";
-import { cn } from "cn";
 import type { Product } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
 import { StatusToast, type ToastMessage } from "@/components/ui/status-toast";
-import { CatalogEditFields } from "../features/list-products/list-products-form-fields";
+import {
+  CatalogEditFields,
+  DescriptionField,
+} from "../features/list-products/list-products-form-fields";
 import type { CatalogDraft } from "../features/list-products/list-products.types";
 import { StatusPill } from "../features/list-products/status-pill";
 import { saveCatalogProduct } from "../features/product-management/save-product";
@@ -72,6 +74,21 @@ export function ProductInformationCard({
     });
   }
 
+  const photoMetadata = (
+    <>
+      <div>
+        <dt className="mb-1 text-sm leading-5 font-semibold text-ink-muted">Photo search status</dt>
+        <dd>
+          <StatusPill status={product.indexStatus} />
+        </dd>
+      </div>
+      <div>
+        <dt className="text-sm leading-5 font-semibold text-ink-muted">Saved photos</dt>
+        <dd className="mt-1">{product.images.length}</dd>
+      </div>
+    </>
+  );
+
   return (
     <>
       <Card
@@ -102,20 +119,13 @@ export function ProductInformationCard({
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className={cn("grid gap-4", !editing && "lg:grid-cols-2 lg:items-center lg:gap-6")}>
-            <div className="flex min-w-0 flex-col gap-1">
-              <h1 className="break-words text-3xl leading-tight font-semibold tracking-tight text-brand-ink sm:text-4xl">
-                {product.name}
-              </h1>
-              <p className="text-base leading-snug font-medium text-ink-muted">
-                {product.brand || "No brand"}
-              </p>
-            </div>
-            {!editing && (
-              <p className="max-w-[75ch] whitespace-pre-wrap text-base leading-relaxed text-ink-muted">
-                {product.description || "No description added yet."}
-              </p>
-            )}
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="break-words text-3xl leading-tight font-semibold tracking-tight text-brand-ink sm:text-4xl">
+              {product.name}
+            </h1>
+            <p className="text-base leading-snug font-medium text-ink-muted">
+              {product.brand || "No brand"}
+            </p>
           </div>
           {editing ? (
             <form
@@ -127,9 +137,24 @@ export function ProductInformationCard({
               <p className="text-sm text-ink-muted">* Name and brand are required</p>
               <fieldset
                 disabled={pending}
-                className="min-w-0 [&_input]:text-base [&_label]:text-sm [&_label]:tracking-normal [&_label]:normal-case [&_textarea]:text-base"
+                className="flex min-w-0 flex-col gap-4 [&_input]:text-base [&_label]:text-sm [&_label]:tracking-normal [&_label]:normal-case [&_textarea]:text-base"
               >
-                <CatalogEditFields idPrefix="inline-product" draft={draft} onChange={update} />
+                <CatalogEditFields
+                  idPrefix="inline-product"
+                  draft={draft}
+                  onChange={update}
+                  showDescription={false}
+                />
+                <dl className="grid grid-cols-2 gap-4 text-base leading-6 font-medium">
+                  {photoMetadata}
+                </dl>
+                <div className="min-w-0 border-t border-line-subtle pt-4 [overflow-wrap:anywhere]">
+                  <DescriptionField
+                    idPrefix="inline-product"
+                    value={draft.description}
+                    onChange={(value) => update("description", value)}
+                  />
+                </div>
               </fieldset>
               <FieldError>{error}</FieldError>
               <div className="flex flex-wrap justify-end gap-2">
@@ -163,24 +188,19 @@ export function ProductInformationCard({
                   <dt className="text-sm leading-5 font-semibold text-ink-muted">Category</dt>
                   <dd className="mt-1">{product.category || "Other groceries"}</dd>
                 </div>
-                <div>
-                  <dt className="mb-1 text-sm leading-5 font-semibold text-ink-muted">
-                    Photo search status
-                  </dt>
-                  <dd>
-                    <StatusPill status={product.indexStatus} />
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm leading-5 font-semibold text-ink-muted">Saved photos</dt>
-                  <dd className="mt-1">{product.images.length}</dd>
-                </div>
+                {photoMetadata}
               </dl>
               {product.indexError && (
                 <p role="alert" className="text-sm text-destructive">
                   The photos could not be prepared. Check the photos and try again.
                 </p>
               )}
+              <div className="flex min-w-0 flex-col gap-2 border-t border-line-subtle pt-4">
+                <p className="text-sm leading-5 font-semibold text-ink-muted">Description</p>
+                <p className="whitespace-pre-wrap text-base leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
+                  {product.description || "No description added yet."}
+                </p>
+              </div>
             </>
           )}
         </CardContent>

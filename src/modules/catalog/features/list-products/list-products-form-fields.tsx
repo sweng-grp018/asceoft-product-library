@@ -167,10 +167,12 @@ export function CatalogEditFields({
   idPrefix,
   draft,
   onChange,
+  showDescription = true,
 }: {
   idPrefix: string;
   draft: CatalogDraft;
   onChange: <K extends keyof CatalogDraft>(key: K, value: CatalogDraft[K]) => void;
+  showDescription?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-5">
@@ -196,11 +198,13 @@ export function CatalogEditFields({
           onChange={(value) => onChange("category", value)}
         />
       </div>
-      <DescriptionField
-        idPrefix={idPrefix}
-        value={draft.description}
-        onChange={(value) => onChange("description", value)}
-      />
+      {showDescription && (
+        <DescriptionField
+          idPrefix={idPrefix}
+          value={draft.description}
+          onChange={(value) => onChange("description", value)}
+        />
+      )}
     </div>
   );
 }
