@@ -21,7 +21,7 @@ export default function PhotoSearch() {
         title="Find from a photo"
         description="Find one product from a pack photo or look for several products in a saved shelf photo."
       />
-      <Card className="max-w-2xl border-line">
+      <Card className="max-w-4xl border-line">
         <CardHeader>
           <CardTitle>Product photo</CardTitle>
           <CardDescription>
@@ -46,25 +46,43 @@ async function ShelfAnalysis() {
   if (!account || account.role === "PUBLIC") return null;
 
   const { images, serverInferenceEnabled } = await api<{
-    images: { id: string; createdAt: string }[];
+    images: { id: string; url: string; createdAt: string }[];
     serverInferenceEnabled: boolean;
   }>("/repository");
   const products = serverInferenceEnabled && images.length ? await allProducts() : [];
   return (
-    <Card className="max-w-2xl border-line">
+    <Card className="max-w-4xl border-line">
       <CardHeader>
         <CardTitle>Shelf photo</CardTitle>
         <CardDescription>
-          {serverInferenceEnabled
-            ? "Choose a saved shelf photo to find products."
-            : "Photo search is unavailable right now. You can still save and view shelf photos."}
+          {serverInferenceEnabled ? (
+            images.length ? (
+              <>
+                Choose a saved shelf photo from your gallery to find products. Need to scan a new
+                shelf? Upload it first in{" "}
+                <Link
+                  href="/repository"
+                  className="font-medium text-brand underline underline-offset-2"
+                >
+                  Photos
+                </Link>
+                .
+              </>
+            ) : (
+              "No saved shelf photos yet. Upload a shelf photo in Photos first to find products."
+            )
+          ) : (
+            "Photo search is unavailable right now. You can still save and view shelf photos."
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {serverInferenceEnabled && images.length ? (
           <ShelfAnalysisForm
-            images={images.map(({ id, createdAt }) => ({
+            images={images.map(({ id, url, createdAt }) => ({
               id,
+              url,
+              createdAt,
               label: formatShelfPhotoDate(createdAt),
             }))}
             products={products.map(({ id, name, sku }) => ({ id, name, sku }))}
