@@ -10,11 +10,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { PhotoPreviewContent } from "@/components/photo-preview-content";
-import {
-  searchByImage,
-  type ImageSearchDetection,
-  type ImageSearchState,
-} from "./actions";
+import { searchByImage, type ImageSearchDetection, type ImageSearchState } from "./actions";
 import { validateImageFile } from "@/lib/image";
 import { MAX_SEARCH_IMAGE_BYTES } from "./limits";
 
@@ -140,7 +136,7 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
 
   return (
     <div className="flex flex-col gap-5">
-      <Card className="max-w-3xl border-line">
+      <Card className="w-full border-line">
         <CardHeader>
           <CardTitle>Search by image</CardTitle>
           <CardDescription>Choose a clear photo of one or more grocery products.</CardDescription>
@@ -290,80 +286,90 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
             {formatStatusMessage(submittedView.detections)}
           </p>
 
-          <div className="relative w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-card">
-            <img
-              src={submittedView.submittedUrl}
-              alt="Analyzed product photo"
-              className="block h-auto w-full"
-            />
-            {hasOverlayBoxes && submittedView.width && submittedView.height && (
-              <>
-                <svg
-                  aria-hidden="true"
-                  viewBox={`0 0 ${submittedView.width} ${submittedView.height}`}
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                >
-                  {submittedView.detections.map((det, index) => {
-                    const [x1, y1, x2, y2] = det.boundingBox;
-                    const rectW = Math.max(0, x2 - x1);
-                    const rectH = Math.max(0, y2 - y1);
-                    const isWholeImage = det.source === "whole-image";
-                    const isMatched = det.product !== null && det.similarity !== null;
-                    const strokeClass = isWholeImage
-                      ? "stroke-sky-600"
-                      : isMatched
-                        ? "stroke-emerald-600"
-                        : "stroke-amber-600";
+          <div className="flex w-full justify-center overflow-hidden rounded-xl border border-line bg-card">
+            <div
+              className="relative w-full"
+              style={
+                hasOverlayBoxes && submittedView.width && submittedView.height
+                  ? { maxWidth: `calc(70dvh * ${submittedView.width / submittedView.height})` }
+                  : undefined
+              }
+            >
+              <img
+                src={submittedView.submittedUrl}
+                alt="Analyzed product photo"
+                className="block h-auto w-full"
+              />
+              {hasOverlayBoxes && submittedView.width && submittedView.height && (
+                <>
+                  <svg
+                    aria-hidden="true"
+                    viewBox={`0 0 ${submittedView.width} ${submittedView.height}`}
+                    className="pointer-events-none absolute inset-0 h-full w-full"
+                  >
+                    {submittedView.detections.map((det, index) => {
+                      const [x1, y1, x2, y2] = det.boundingBox;
+                      const rectW = Math.max(0, x2 - x1);
+                      const rectH = Math.max(0, y2 - y1);
+                      const isWholeImage = det.source === "whole-image";
+                      const isMatched = det.product !== null && det.similarity !== null;
+                      const strokeClass = isWholeImage
+                        ? "stroke-sky-600"
+                        : isMatched
+                          ? "stroke-emerald-600"
+                          : "stroke-amber-600";
 
-                    return (
-                      <rect
-                        key={index}
-                        x={x1}
-                        y={y1}
-                        width={rectW}
-                        height={rectH}
-                        fill="none"
-                        strokeWidth={3}
-                        strokeDasharray={isWholeImage ? "8 6" : undefined}
-                        className={strokeClass}
-                      />
-                    );
-                  })}
-                </svg>
+                      return (
+                        <rect
+                          key={index}
+                          x={x1}
+                          y={y1}
+                          width={rectW}
+                          height={rectH}
+                          fill="none"
+                          strokeWidth={3}
+                          strokeDasharray={isWholeImage ? "8 6" : undefined}
+                          className={strokeClass}
+                        />
+                      );
+                    })}
+                  </svg>
 
-                <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-                  {submittedView.detections.map((det, index) => {
-                    const [x1, y1] = det.boundingBox;
-                    const leftPct = Math.max(0, Math.min(95, (x1 / submittedView.width!) * 100));
-                    const topPct = Math.max(0, Math.min(95, (y1 / submittedView.height!) * 100));
-                    const isWholeImage = det.source === "whole-image";
-                    const isMatched = det.product !== null && det.similarity !== null;
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                    {submittedView.detections.map((det, index) => {
+                      const [x1, y1] = det.boundingBox;
+                      const leftPct = Math.max(0, Math.min(95, (x1 / submittedView.width!) * 100));
+                      const topPct = Math.max(0, Math.min(95, (y1 / submittedView.height!) * 100));
+                      const isWholeImage = det.source === "whole-image";
+                      const isMatched = det.product !== null && det.similarity !== null;
 
-                    const badgeTone = isWholeImage
-                      ? "bg-sky-700 text-white"
-                      : isMatched
-                        ? "bg-emerald-700 text-white"
-                        : "bg-amber-800 text-white";
+                      const badgeTone = isWholeImage
+                        ? "bg-sky-700 text-white"
+                        : isMatched
+                          ? "bg-emerald-700 text-white"
+                          : "bg-amber-800 text-white";
 
-                    const labelText = isWholeImage && det.product && det.similarity !== null
-                      ? `Whole image · ${det.product.name} (${formatSimilarity(det.similarity)})`
-                      : isMatched && det.product && det.similarity !== null
-                        ? `#${index + 1} · ${det.product.name} (${formatSimilarity(det.similarity)})`
-                        : `#${index + 1} · Unknown product`;
+                      const labelText =
+                        isWholeImage && det.product && det.similarity !== null
+                          ? `Whole image · ${det.product.name} (${formatSimilarity(det.similarity)})`
+                          : isMatched && det.product && det.similarity !== null
+                            ? `#${index + 1} · ${det.product.name} (${formatSimilarity(det.similarity)})`
+                            : `#${index + 1} · Unknown product`;
 
-                    return (
-                      <span
-                        key={index}
-                        style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                        className={`absolute max-w-[70%] truncate rounded px-1.5 py-0.5 text-xs font-medium shadow-sm ${badgeTone}`}
-                      >
-                        {labelText}
-                      </span>
-                    );
-                  })}
-                </div>
-              </>
-            )}
+                      return (
+                        <span
+                          key={index}
+                          style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                          className={`absolute max-w-[70%] truncate rounded px-1.5 py-0.5 text-xs font-medium shadow-sm ${badgeTone}`}
+                        >
+                          {labelText}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
           {submittedView.detections.length > 0 && (
@@ -385,7 +391,9 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
                           {det.product.brand && (
                             <span className="text-sm text-ink-muted">{det.product.brand}</span>
                           )}
-                          <span className="text-xs text-ink-muted">Product code {det.product.sku}</span>
+                          <span className="text-xs text-ink-muted">
+                            Product code {det.product.sku}
+                          </span>
                           <span className="text-xs font-medium text-ink-muted">
                             {formatSimilarity(det.similarity)}
                           </span>
@@ -409,7 +417,9 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
                           {det.product.brand && (
                             <span className="text-sm text-ink-muted">{det.product.brand}</span>
                           )}
-                          <span className="text-xs text-ink-muted">Product code {det.product.sku}</span>
+                          <span className="text-xs text-ink-muted">
+                            Product code {det.product.sku}
+                          </span>
                           <span className="text-xs font-medium text-ink-muted">
                             {formatSimilarity(det.similarity)}
                           </span>
