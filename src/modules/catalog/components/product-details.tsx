@@ -1,14 +1,12 @@
-import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { cn } from "cn";
 import type { Product } from "@/lib/api";
 import { PageHeading } from "@/components/layout/page-heading";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { StatusPill } from "../features/list-products/status-pill";
 import { deleteReferencePhotos } from "../features/product-management/actions";
 import { ProductPhotoActions } from "./product-photo-actions";
 import { ProductPhotoGallery } from "./product-photo-gallery";
 import { ProductDetailsBackLink } from "./product-details-back-link";
+import { ProductInformationCard } from "./product-information-card";
 
 export function ProductDetailsView({
   product,
@@ -30,62 +28,39 @@ export function ProductDetailsView({
   return (
     <div className="flex flex-col gap-6">
       <ProductDetailsBackLink publicView={publicView} fromImageSearch={fromImageSearch} />
-      <PageHeading
-        title={product.name}
-        description={`${product.brand || "No brand"} · ${product.sku}`}
-        action={
-          canEdit ? (
-            <Button asChild variant="brand" size="xl">
-              <Link href={`/products/${product.id}/edit`}>
-                <Pencil data-icon="inline-start" />
-                Edit product
-              </Link>
-            </Button>
-          ) : undefined
-        }
-      />
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Card className="border-line">
-          <CardHeader>
-            <CardTitle>Product details</CardTitle>
-            <CardDescription>{product.category || "Other groceries"}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
-            <p className="text-sm leading-relaxed text-ink-muted">
-              {product.description || "No description added yet."}
-            </p>
-            <dl className="grid grid-cols-2 gap-5 text-sm">
-              <div>
-                <dt className="text-xs text-ink-muted">Product code</dt>
-                <dd className="mt-1 font-mono text-brand-ink">{product.sku}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">Brand</dt>
-                <dd className="mt-1">{product.brand || "No brand"}</dd>
-              </div>
-              {!publicView && (
-                <>
-                  <div>
-                    <dt className="mb-2 text-xs text-ink-muted">Photo search status</dt>
-                    <dd>
-                      <StatusPill status={product.indexStatus} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs text-ink-muted">Saved photos</dt>
-                    <dd className="mt-1">{product.images.length}</dd>
-                  </div>
-                </>
-              )}
-            </dl>
-            {!publicView && product.indexError && (
-              <p role="alert" className="text-sm text-destructive">
-                The photos could not be prepared. Check the photos and try again.
+      {publicView && (
+        <PageHeading
+          title={product.name}
+          description={`${product.brand || "No brand"} · ${product.sku}`}
+        />
+      )}
+      <div className={cn("grid items-start gap-6", publicView && "lg:grid-cols-2")}>
+        {publicView ? (
+          <Card className="border-line">
+            <CardHeader>
+              <CardTitle>Product details</CardTitle>
+              <CardDescription>{product.category || "Other groceries"}</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-5">
+              <p className="text-sm leading-relaxed text-ink-muted">
+                {product.description || "No description added yet."}
               </p>
-            )}
-          </CardContent>
-        </Card>
-        <Card className="border-line">
+              <dl className="grid grid-cols-2 gap-5 text-sm">
+                <div>
+                  <dt className="text-xs text-ink-muted">Product code</dt>
+                  <dd className="mt-1 font-mono text-brand-ink">{product.sku}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-ink-muted">Brand</dt>
+                  <dd className="mt-1">{product.brand || "No brand"}</dd>
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
+        ) : (
+          <ProductInformationCard product={product} canEdit={canEdit} />
+        )}
+        <Card role="region" aria-label="Product photos" className="border-line">
           <CardHeader>
             <CardTitle>Product photos</CardTitle>
             <CardDescription>
@@ -94,22 +69,30 @@ export function ProductDetailsView({
                 : "Clear photos help your team recognize similar packs."}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-5">
-            <ProductPhotoGallery
-              photos={photos}
-              productName={product.name}
-              emptyLabel={publicView ? "No photos available" : "No photos saved yet"}
-              onDelete={
-                canManageReferenceImages ? deleteReferencePhotos.bind(null, product.id) : undefined
-              }
-            />
-            {canManageReferenceImages && (
-              <ProductPhotoActions
-                productId={product.id}
-                canPrepare={canPrepare}
-                hasPhotos={product.images.length > 0}
-                processing={product.indexStatus === "PROCESSING"}
+          <CardContent
+            className={cn("grid items-start gap-5", !publicView && "lg:grid-cols-2 lg:gap-8")}
+          >
+            <div className={cn(!publicView && "w-full max-w-md")}>
+              <ProductPhotoGallery
+                photos={photos}
+                productName={product.name}
+                emptyLabel={publicView ? "No photos available" : "No photos saved yet"}
+                onDelete={
+                  canManageReferenceImages
+                    ? deleteReferencePhotos.bind(null, product.id)
+                    : undefined
+                }
               />
+            </div>
+            {canManageReferenceImages && (
+              <div className="flex min-w-0 flex-col gap-5">
+                <ProductPhotoActions
+                  productId={product.id}
+                  canPrepare={canPrepare}
+                  hasPhotos={product.images.length > 0}
+                  processing={product.indexStatus === "PROCESSING"}
+                />
+              </div>
             )}
           </CardContent>
         </Card>

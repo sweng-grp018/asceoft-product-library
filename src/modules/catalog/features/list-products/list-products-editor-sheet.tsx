@@ -6,13 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
 import { ListProductsCreateWizard } from "./list-products-create-wizard";
 import { ListProductsEditPhotos } from "./list-products-edit-photos";
-import {
-  BrandField,
-  CategoryField,
-  DescriptionField,
-  NameField,
-  SkuField,
-} from "./list-products-form-fields";
+import { CatalogEditFields } from "./list-products-form-fields";
 import {
   SheetEyebrow,
   SheetPanelBody,
@@ -148,36 +142,7 @@ function CatalogEditForm({
             <span className="text-[11px] text-ink-muted">* Name and brand are required</span>
           </header>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SkuField idPrefix="edit-product" value={draft.sku} />
-            <BrandField
-              idPrefix="edit-product"
-              value={draft.brand}
-              onChange={(value) => update("brand", value)}
-              required
-            />
-          </div>
-
-          <NameField
-            idPrefix="edit-product"
-            value={draft.name}
-            onChange={(value) => update("name", value)}
-            required
-          />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CategoryField
-              idPrefix="edit-product"
-              value={draft.category}
-              onChange={(value) => update("category", value)}
-            />
-          </div>
-
-          <DescriptionField
-            idPrefix="edit-product"
-            value={draft.description}
-            onChange={(value) => update("description", value)}
-          />
+          <CatalogEditFields idPrefix="edit-product" draft={draft} onChange={update} />
         </form>
 
         <section className="flex flex-col gap-3 border-t border-line-subtle pt-6">
