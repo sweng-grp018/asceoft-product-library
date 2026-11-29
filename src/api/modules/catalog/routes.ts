@@ -12,12 +12,7 @@ import {
   viewUrl,
   deleteImage,
 } from "../../lib/storage.js";
-import {
-  createAiClient,
-  detectionResult,
-  embeddingResult,
-  MATCH_THRESHOLD,
-} from "../../lib/ai.js";
+import { createAiClient, detectionResult, embeddingResult, MATCH_THRESHOLD } from "../../lib/ai.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "./image-matches.js";
 
@@ -126,11 +121,7 @@ catalogRoutes.post(
       const nearestByIndex = new Map(nearest.map((m) => [m.queryIndex, m]));
 
       const qualifyingProductIds = Array.from(
-        new Set(
-          nearest
-            .filter((m) => m.similarity >= MATCH_THRESHOLD)
-            .map((m) => m.productId),
-        ),
+        new Set(nearest.filter((m) => m.similarity >= MATCH_THRESHOLD).map((m) => m.productId)),
       );
 
       const dbProducts = qualifyingProductIds.length
@@ -151,10 +142,7 @@ catalogRoutes.post(
       await Promise.all(
         dbProducts.map(async (product) => {
           const key = product.images[0]?.objectKey;
-          imageUrlByProductId.set(
-            product.id,
-            key ? await viewUrl(key).catch(() => null) : null,
-          );
+          imageUrlByProductId.set(product.id, key ? await viewUrl(key).catch(() => null) : null);
         }),
       );
 
