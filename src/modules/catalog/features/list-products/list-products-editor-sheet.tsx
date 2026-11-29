@@ -5,6 +5,7 @@ import { CheckIcon, ImageIcon, SlidersHorizontalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
 import { ListProductsCreateWizard } from "./list-products-create-wizard";
+import { ListProductsEditPhotos } from "./list-products-edit-photos";
 import {
   BrandField,
   CategoryField,
@@ -185,16 +186,8 @@ function CatalogEditForm({
             <span className="text-[11px] text-ink-muted">Product photos</span>
           </header>
 
-          <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line bg-card px-6 py-8 text-center">
-            <span className="flex size-11 items-center justify-center rounded-full bg-brand-tint text-brand">
-              <ImageIcon aria-hidden className="size-5" />
-            </span>
-            <div className="flex flex-col gap-1">
-              <p className="text-sm font-semibold text-brand-ink">Explore the product details</p>
-              <p className="mx-auto max-w-xs text-xs leading-relaxed text-ink-muted">
-                View this product’s details, saved photos, and photo search status.
-              </p>
-            </div>
+          <ListProductsEditPhotos productId={row.id} productName={row.name} />
+          <div className="flex justify-center">
             <Button
               type="button"
               variant="brand-ghost"

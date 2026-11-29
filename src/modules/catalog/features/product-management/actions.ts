@@ -14,6 +14,22 @@ async function requireCatalogPermission(permission: Permission) {
   }
 }
 
+export async function loadProductPhotos(
+  productId: string,
+): Promise<{ photos?: { id: string; url: string | null }[]; error?: string }> {
+  try {
+    await requireCatalogPermission("catalog:internal");
+    const id = z.uuid().safeParse(productId);
+    if (!id.success) return { error: "This product could not be found." };
+    const { images } = await api<{ images: { id: string; url: string | null }[] }>(
+      `/products/${id.data}/images`,
+    );
+    return { photos: images };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
 export async function indexProduct(productId: string): Promise<ActionResult> {
   try {
     await requireCatalogPermission("indexing:run");

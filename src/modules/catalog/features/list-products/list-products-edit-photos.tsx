@@ -1,0 +1,62 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ProductPhotoGallery } from "../../components/product-photo-gallery";
+import { loadProductPhotos } from "../product-management/actions";
+
+export function ListProductsEditPhotos({
+  productId,
+  productName,
+}: {
+  productId: string;
+  productName: string;
+}) {
+  const [result, setResult] = useState<Awaited<ReturnType<typeof loadProductPhotos>> | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const photos = await loadProductPhotos(productId);
+        if (active) setResult(photos);
+      } catch {
+        if (active) setResult({ error: "We could not load the product photos." });
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [productId, attempt]);
+
+  if (!result) {
+    return (
+      <p role="status" className="py-8 text-center text-sm text-ink-muted">
+        Loading product photos…
+      </p>
+    );
+  }
+  if (result.error) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-8 text-center">
+        <p role="alert" className="text-sm text-ink-muted">
+          {result.error}
+        </p>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setResult(null);
+            setAttempt((current) => current + 1);
+          }}
+        >
+          Retry loading photos
+        </Button>
+      </div>
+    );
+  }
+  return <ProductPhotoGallery photos={result.photos ?? []} productName={productName} />;
+}
