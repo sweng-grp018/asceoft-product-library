@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { computeCropMetrics, type CropMetrics } from "./crop";
+import { computeCropMetrics, type CropMetrics } from "@/lib/crop";
 
 function CroppedImageFrame({
   imageUrl,
@@ -54,12 +54,16 @@ export function DetectedCropThumbnail({
   imageWidth,
   imageHeight,
   itemNumber,
+  title = `Detected item ${itemNumber}`,
+  description = "Cropped object region from the analyzed shelf photo.",
 }: {
   imageUrl: string | null | undefined;
   boundingBox: number[];
   imageWidth?: number;
   imageHeight?: number;
   itemNumber: number;
+  title?: string;
+  description?: string;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const metrics = computeCropMetrics(boundingBox, imageWidth, imageHeight);
@@ -95,10 +99,8 @@ export function DetectedCropThumbnail({
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] max-w-[calc(100vw_-_2rem)] sm:max-w-2xl motion-reduce:animate-none">
         <DialogHeader className="pr-8">
-          <DialogTitle>Detected item {itemNumber}</DialogTitle>
-          <DialogDescription>
-            Cropped object region from the analyzed shelf photo.
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="flex h-[55dvh] items-center justify-center overflow-hidden rounded-lg border border-line bg-brand-tint p-4">
           <CroppedImageFrame

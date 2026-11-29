@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { analyzeSelectedShelf, correctMatch } from "./actions";
-import { DetectedCropThumbnail } from "./detected-crop-thumbnail";
+import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { ShelfPhotoPickerDialog, type ShelfPhotoOption } from "./shelf-photo-picker-dialog";
 
 type ProductChoice = { id: string; name: string; sku: string };

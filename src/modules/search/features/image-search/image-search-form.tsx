@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { PhotoPreviewContent } from "@/components/photo-preview-content";
 import { searchByImage, type ImageSearchDetection, type ImageSearchState } from "./actions";
 import { validateImageFile } from "@/lib/image";
@@ -406,25 +407,45 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
                 if (det.product && det.similarity !== null) {
                   return (
                     <li key={index}>
-                      <Link
-                        href={`/search/${det.product.productId}?from=image-search`}
-                        className="flex h-full items-center gap-4 rounded-xl border border-line bg-card p-4 hover:border-brand"
-                      >
-                        <MatchThumbnail url={det.product.imageUrl} name={det.product.name} />
-                        <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
-                          <span className="text-xs font-semibold text-ink-muted">#{index + 1}</span>
-                          <span className="font-medium text-brand-ink">{det.product.name}</span>
-                          {det.product.brand && (
-                            <span className="text-sm text-ink-muted">{det.product.brand}</span>
-                          )}
-                          <span className="text-xs text-ink-muted">
-                            Product code {det.product.sku}
+                      <div className="flex h-full flex-col gap-3 rounded-xl border border-line bg-card p-4">
+                        <div className="flex items-center gap-3">
+                          <DetectedCropThumbnail
+                            imageUrl={submittedView.submittedUrl}
+                            boundingBox={det.boundingBox}
+                            imageWidth={submittedView.width}
+                            imageHeight={submittedView.height}
+                            itemNumber={index + 1}
+                            title={`Detected item #${index + 1} — ${det.product.name}`}
+                            description="Cropped object region from the uploaded photo."
+                          />
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="text-xs font-semibold text-ink-muted">
+                              #{index + 1} · Detected crop
+                            </span>
+                            <span className="text-xs text-ink-muted">
+                              Click thumbnail to enlarge
+                            </span>
+                          </div>
+                        </div>
+                        <Link
+                          href={`/search/${det.product.productId}?from=image-search`}
+                          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-line bg-page p-2.5 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <MatchThumbnail url={det.product.imageUrl} name={det.product.name} />
+                          <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
+                            <span className="font-medium text-brand-ink">{det.product.name}</span>
+                            {det.product.brand && (
+                              <span className="text-sm text-ink-muted">{det.product.brand}</span>
+                            )}
+                            <span className="text-xs text-ink-muted">
+                              Product code {det.product.sku}
+                            </span>
+                            <span className="text-xs font-medium text-ink-muted">
+                              {formatSimilarity(det.similarity)}
+                            </span>
                           </span>
-                          <span className="text-xs font-medium text-ink-muted">
-                            {formatSimilarity(det.similarity)}
-                          </span>
-                        </span>
-                      </Link>
+                        </Link>
+                      </div>
                     </li>
                   );
                 }
@@ -432,7 +453,14 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
                 return (
                   <li key={index}>
                     <div className="flex h-full items-center gap-4 rounded-xl border border-line bg-card p-4">
-                      <MatchThumbnail url={null} name="Unknown product" />
+                      <DetectedCropThumbnail
+                        imageUrl={submittedView.submittedUrl}
+                        boundingBox={det.boundingBox}
+                        imageWidth={submittedView.width}
+                        imageHeight={submittedView.height}
+                        itemNumber={index + 1}
+                        description="Cropped object region from the uploaded photo."
+                      />
                       <span className="flex min-w-0 flex-col gap-1 wrap-anywhere">
                         <span className="text-xs font-semibold text-ink-muted">#{index + 1}</span>
                         <span className="font-medium text-ink">Unknown product</span>
