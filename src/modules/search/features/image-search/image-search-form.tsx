@@ -7,7 +7,7 @@ import { LoaderCircle, Package, ScanSearch, X, ZoomIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { PhotoFileInput } from "@/components/photo-file-input";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { PhotoPreviewContent } from "@/components/photo-preview-content";
 import { searchByImage, type ImageSearchState } from "./actions";
@@ -94,12 +94,10 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
             <FieldGroup>
               <Field data-invalid={Boolean(fileError || result.error)}>
                 <FieldLabel htmlFor="query-photo">Product photo</FieldLabel>
-                <Input
+                <PhotoFileInput
                   ref={inputRef}
                   id="query-photo"
                   name="photo"
-                  type="file"
-                  className="h-auto py-1.5 file:mr-3 file:h-8 file:cursor-pointer file:rounded-md file:bg-brand-tint file:px-3 file:text-brand-ink file:transition-colors file:duration-150 hover:file:bg-muted active:file:bg-brand active:file:text-white focus-visible:file:bg-muted motion-reduce:file:transition-none"
                   accept="image/jpeg,image/png,image/webp"
                   aria-describedby="query-photo-hint"
                   aria-invalid={Boolean(fileError || result.error)}

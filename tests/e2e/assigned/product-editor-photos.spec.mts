@@ -70,7 +70,8 @@ for (const { count, width } of [
         )
         .toBe(true);
     }
-    await tiles.first().click();
+    const availablePhoto = tiles.filter({ has: page.getByRole("img") }).first();
+    await availablePhoto.click();
     const preview = page.getByRole("dialog", { name: key, exact: true });
     await expect(preview).toBeVisible();
     await expect(preview).toHaveCSS("opacity", "1");
@@ -79,7 +80,7 @@ for (const { count, width } of [
     await preview.getByRole("button", { name: "Close", exact: true }).click();
     await expect(preview).toHaveCount(0);
     await expect(gallery).toBeVisible();
-    await expect(tiles.first()).toBeFocused();
+    await expect(availablePhoto).toBeFocused();
     await gallery.getByRole("button", { name: "Close", exact: true }).click();
     await expect(gallery).toHaveCount(0);
     await expect(sheet).toBeVisible();
@@ -91,7 +92,7 @@ for (const { count, width } of [
 
     // Keyboard dismissal also closes only the active layer.
     await trigger.click();
-    await tiles.first().click();
+    await availablePhoto.click();
     await expect(preview).toHaveCSS("opacity", "1");
     await page.keyboard.press("Escape");
     await expect(preview).toHaveCount(0);

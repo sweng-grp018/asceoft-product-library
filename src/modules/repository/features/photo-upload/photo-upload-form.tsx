@@ -4,10 +4,12 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, LoaderCircle } from "lucide-react";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PhotoFileInput } from "@/components/photo-file-input";
 import { Button } from "@/components/ui/button";
 import { uploadPhoto } from "./upload-photo";
 
 export function PhotoUploadForm({ productId }: { productId?: string }) {
+  const FileInput = productId ? PhotoFileInput : Input;
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -39,7 +41,7 @@ export function PhotoUploadForm({ productId }: { productId?: string }) {
       <FieldGroup className="gap-4">
         <Field>
           <FieldLabel htmlFor="upload-photo">Photo</FieldLabel>
-          <Input
+          <FileInput
             id="upload-photo"
             name="image"
             type="file"

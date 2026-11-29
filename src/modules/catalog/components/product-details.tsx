@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Pencil, Package, Trash2 } from "lucide-react";
+import { Pencil } from "lucide-react";
 import type { Product } from "@/lib/api";
 import { PageHeading } from "@/components/layout/page-heading";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
@@ -7,9 +7,8 @@ import { Button } from "@/components/ui/button";
 import { StatusPill } from "../features/list-products/status-pill";
 import { PhotoUploadForm } from "@/modules/repository/features/photo-upload/photo-upload-form";
 import { ActionForm } from "@/components/action-form";
-import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
-import { deleteReferencePhoto, indexProduct } from "../features/product-management/actions";
-import { ProductPhotoGallery, ProductPhotoImage } from "./product-photo-gallery";
+import { deleteReferencePhotos, indexProduct } from "../features/product-management/actions";
+import { ProductPhotoGallery } from "./product-photo-gallery";
 import { ProductDetailsBackLink } from "./product-details-back-link";
 
 export function ProductDetailsView({
@@ -97,44 +96,14 @@ export function ProductDetailsView({
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
-            {publicView ? (
-              <ProductPhotoGallery photos={photos} productName={product.name} />
-            ) : photos.length ? (
-              <div className="grid grid-cols-2 gap-3">
-                {photos.map((photo, index) => (
-                  <div key={photo.id} className="flex flex-col gap-2">
-                    <div className="relative aspect-square rounded-xl bg-brand-tint">
-                      <ProductPhotoImage photo={photo} name={product.name} />
-                    </div>
-                    {canManageReferenceImages && (
-                      <ConfirmActionDialog
-                        trigger={
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Remove reference photo ${index + 1} for ${product.name}`}
-                          >
-                            <Trash2 data-icon="inline-start" />
-                            Remove
-                          </Button>
-                        }
-                        title="Remove product photo?"
-                        description="This reference photo will be permanently deleted."
-                        confirmLabel="Remove photo"
-                        action={deleteReferencePhoto.bind(null, product.id, photo.id)}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex h-48 flex-col items-center justify-center gap-3 rounded-xl bg-brand-tint">
-                <Package className="size-12 text-brand/50" aria-hidden />
-                <span className="text-xs text-ink-muted">
-                  {publicView ? "Grocery product" : "No photos saved yet"}
-                </span>
-              </div>
-            )}
+            <ProductPhotoGallery
+              photos={photos}
+              productName={product.name}
+              emptyLabel={publicView ? "No photos available" : "No photos saved yet"}
+              onDelete={
+                canManageReferenceImages ? deleteReferencePhotos.bind(null, product.id) : undefined
+              }
+            />
             {canManageReferenceImages && (
               <>
                 <PhotoUploadForm productId={product.id} />
