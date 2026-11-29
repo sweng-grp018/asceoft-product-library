@@ -40,7 +40,7 @@ export const storePages: StorePage[] = [
       "I add Isla Pantry Banana Ketchup 320 g with its brand and product code so staff can find the right pack.",
   },
   {
-    label: "Find from a photo",
+    label: "Photo search",
     href: "/detection",
     icon: ScanSearch,
     minRole: "STAFF",
