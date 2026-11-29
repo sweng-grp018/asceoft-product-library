@@ -5,6 +5,7 @@ import { FactoryIcon, QrCodeIcon } from "lucide-react";
 import { cn } from "cn";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import type { CatalogDraft } from "./list-products.types";
 import {
   BRAND_MAX_LENGTH,
   BRAND_SUGGESTIONS,
@@ -159,5 +160,51 @@ export function DescriptionField({ idPrefix, value, onChange }: FieldProps) {
         className={sheetTextareaClass}
       />
     </Field>
+  );
+}
+
+export function CatalogEditFields({
+  idPrefix,
+  draft,
+  onChange,
+  showDescription = true,
+}: {
+  idPrefix: string;
+  draft: CatalogDraft;
+  onChange: <K extends keyof CatalogDraft>(key: K, value: CatalogDraft[K]) => void;
+  showDescription?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SkuField idPrefix={idPrefix} value={draft.sku} />
+        <BrandField
+          idPrefix={idPrefix}
+          value={draft.brand}
+          onChange={(value) => onChange("brand", value)}
+          required
+        />
+      </div>
+      <NameField
+        idPrefix={idPrefix}
+        value={draft.name}
+        onChange={(value) => onChange("name", value)}
+        required
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CategoryField
+          idPrefix={idPrefix}
+          value={draft.category}
+          onChange={(value) => onChange("category", value)}
+        />
+      </div>
+      {showDescription && (
+        <DescriptionField
+          idPrefix={idPrefix}
+          value={draft.description}
+          onChange={(value) => onChange("description", value)}
+        />
+      )}
+    </div>
   );
 }
