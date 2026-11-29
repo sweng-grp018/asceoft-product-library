@@ -151,6 +151,7 @@ repositoryRoutes.post("/:id/analyze", async (req: AuthenticatedRequest, res) => 
   });
   res.json({
     searchId: history.id,
+    imageUrl: await viewUrl(image.objectKey),
     width: detection.width,
     height: detection.height,
     detectorModel: detection.detectorModel,

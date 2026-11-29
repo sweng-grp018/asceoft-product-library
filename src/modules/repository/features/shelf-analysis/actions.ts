@@ -30,7 +30,14 @@ export async function correctMatch(
   }
 }
 
-type ShelfSearchState = ActionResult & { searchId?: string; matches?: Match[] };
+type ShelfSearchState = ActionResult & {
+  searchId?: string;
+  imageId?: string;
+  imageUrl?: string;
+  width?: number;
+  height?: number;
+  matches?: Match[];
+};
 
 export async function analyzeSelectedShelf(
   _previous: ShelfSearchState,
@@ -39,10 +46,17 @@ export async function analyzeSelectedShelf(
   try {
     await requireShelfPermission("repository:analyze", "Staff access required");
     const imageId = z.uuid().parse(data.get("imageId"));
-    return await api<{ searchId: string; matches: Match[] }>(`/repository/${imageId}/analyze`, {
+    const response = await api<{
+      searchId: string;
+      imageUrl?: string;
+      width?: number;
+      height?: number;
+      matches: Match[];
+    }>(`/repository/${imageId}/analyze`, {
       method: "POST",
       timeout: 125000,
     });
+    return { imageId, ...response };
   } catch (error) {
     return actionError(error);
   }

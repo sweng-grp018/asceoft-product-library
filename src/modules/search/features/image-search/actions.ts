@@ -5,14 +5,25 @@ import { actionError, type ActionResult } from "@/lib/action-result";
 import { validateImageFile } from "@/lib/image";
 import { MAX_SEARCH_IMAGE_BYTES } from "./limits";
 
+export type ImageSearchProduct = {
+  productId: string;
+  name: string;
+  sku: string;
+  brand: string | null;
+  imageUrl: string | null;
+};
+
+export type ImageSearchDetection = {
+  source: "detection" | "whole-image";
+  boundingBox: [number, number, number, number];
+  similarity: number | null;
+  product: ImageSearchProduct | null;
+};
+
 export type ImageSearchState = ActionResult & {
-  matches?: {
-    productId: string;
-    name: string;
-    sku: string;
-    brand: string | null;
-    imageUrl: string | null;
-  }[];
+  width?: number;
+  height?: number;
+  detections?: ImageSearchDetection[];
 };
 
 export async function searchByImage(data: FormData): Promise<ImageSearchState> {
@@ -22,17 +33,18 @@ export async function searchByImage(data: FormData): Promise<ImageSearchState> {
   if (problem) return { error: problem };
 
   try {
-    return await api<{ matches: NonNullable<ImageSearchState["matches"]> }>(
-      "/products/image-search",
-      {
-        method: "POST",
-        data: {
-          contentType: photo.type,
-          imageBase64: Buffer.from(await photo.arrayBuffer()).toString("base64"),
-        },
-        timeout: 125000,
+    return await api<{
+      width: number;
+      height: number;
+      detections: ImageSearchDetection[];
+    }>("/products/image-search", {
+      method: "POST",
+      data: {
+        contentType: photo.type,
+        imageBase64: Buffer.from(await photo.arrayBuffer()).toString("base64"),
       },
-    );
+      timeout: 125000,
+    });
   } catch (error) {
     if (error instanceof Error && "status" in error && Number(error.status) >= 500)
       return { error: "Photo search is unavailable right now. Please try again later." };
