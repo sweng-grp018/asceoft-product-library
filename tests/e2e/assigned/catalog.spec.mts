@@ -42,6 +42,51 @@ for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
     });
   });
 }
+
+for (const role of ["STAFF", "ADMIN"] as const) {
+  test.describe(`${role} product categories`, () => {
+    test.use({ role });
+
+    test("can reopen the category menu and save a different category", async ({
+      page,
+      key,
+      db,
+    }) => {
+      if (role === "STAFF") await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto("/products");
+      await page.getByRole("button", { name: "Add product", exact: true }).click();
+      const form = page.getByRole("dialog", { name: "Add product", exact: true });
+      const category = form.getByLabel("Category", { exact: true });
+      const trigger = form.getByRole("button", { name: "Choose a category", exact: true });
+      const menu = page.getByRole("menu", { name: "Choose a category", exact: true });
+
+      await form.getByLabel(/Product name/).fill(key);
+      await form.getByLabel(/Brand/).fill("Test groceries");
+      await trigger.click();
+      await menu.getByRole("menuitemradio", { name: "Canned food", exact: true }).click();
+      await expect(category).toHaveValue("Canned food");
+
+      if (role === "ADMIN") await trigger.press("ArrowDown");
+      else await trigger.click();
+      await expect(
+        menu.getByRole("menuitemradio", { name: "Canned food", exact: true, checked: true }),
+      ).toBeVisible();
+      await menu.getByRole("menuitemradio", { name: "Milk & dairy", exact: true }).click();
+      await expect(category).toHaveValue("Milk & dairy");
+
+      await form.getByRole("button", { name: "Continue", exact: true }).click();
+      if (role === "ADMIN") {
+        await form.getByRole("button", { name: "Continue", exact: true }).click();
+      }
+      await expect(form.getByText("Milk & dairy", { exact: true })).toBeVisible();
+      await form.getByRole("button", { name: "Create product", exact: true }).click();
+      await expect
+        .poll(async () => (await db.product.findFirst({ where: { name: key } }))?.category)
+        .toBe("Milk & dairy");
+    });
+  });
+}
+
 test("duplicate product code is rejected", async ({ account, page, key, db }) => {
   await db.product.create({ data: { sku: key.toUpperCase(), name: key } });
   const response = await page.request.post("http://localhost:4000/products", {
