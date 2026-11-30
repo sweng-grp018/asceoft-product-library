@@ -14,14 +14,15 @@ async function Details({
   const { productId } = await params;
   const { from } = await searchParams;
   try {
-    const { product, photos } = await api<{
+    const { product, photos, catalogImageUrl } = await api<{
       product: Product;
       photos: { id: string; url: string | null }[];
+      catalogImageUrl: string | null;
     }>(`/products/${encodeURIComponent(productId)}`, {}, false);
     return (
       <ProductDetailsView
         product={product}
-        photos={photos}
+        photos={catalogImageUrl ? [{ id: product.id, url: catalogImageUrl }] : photos}
         publicView
         fromImageSearch={from === "image-search"}
       />

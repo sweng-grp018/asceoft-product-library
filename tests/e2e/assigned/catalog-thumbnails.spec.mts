@@ -14,6 +14,13 @@ test("catalog cards show the first uploaded photo and fall back for missing phot
       images: {
         create: [
           {
+            objectKey: "qa/" + key + "/archived.png",
+            contentType: "image/png",
+            createdAt: new Date("2025-12-31"),
+            archivedAt: new Date("2026-01-01"),
+            isPrimary: true,
+          },
+          {
             objectKey: "qa/" + key + "/first.png",
             contentType: "image/png",
             createdAt: new Date("2026-01-01"),

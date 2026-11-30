@@ -16,6 +16,7 @@
     "db:studio": "prisma studio",
     "seed:admin": "tsx scripts/seed-admin.ts",
     "seed:groceries": "tsx scripts/seed-groceries.ts",
+    "backfill:catalog": "tsx scripts/backfill-catalog.ts",
     "dev:storage": "node scripts/local-storage.mjs"
   },
   "dependencies": {

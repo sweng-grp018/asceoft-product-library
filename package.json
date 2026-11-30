@@ -29,6 +29,7 @@
     "db:studio": "bun run --cwd src/api db:studio",
     "db:seed-admin": "bun run --cwd src/api seed:admin",
     "db:seed-groceries": "bun run --cwd src/api seed:groceries",
+    "db:backfill-catalog": "bun run --cwd src/api backfill:catalog",
     "dev:storage": "bun run --cwd src/api dev:storage",
     "dev:local": "node scripts/dev-local.mjs"
   },

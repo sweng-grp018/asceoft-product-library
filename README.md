@@ -17,7 +17,7 @@ Standalone AI-powered product/SKU catalog and shelf-photo identification proof o
 
 </div>
 
-> **Implementation status:** The app uses real NextAuth accounts, an Express API and PostgreSQL through Prisma. The frontend preview mode and its temporary stores have been removed. The grocery dataset contains 18 fictional products and brands suited to stores in the Philippines; all interface text stays in English. Photo uploads use private S3-compatible storage. Photo recognition stays unavailable until an explicit analysis service is connected. The trained browser detector and email-based password recovery are not shipped.
+> **Implementation status:** The app uses real NextAuth accounts, an Express API and PostgreSQL through Prisma. The frontend preview mode and its temporary stores have been removed. The grocery dataset contains 23 verified Philippine-market products with pack-specific catalog images. Interface text stays in English. Photo uploads use private S3-compatible storage. Photo recognition stays unavailable until an explicit analysis service is connected. The trained browser detector and email-based password recovery are not shipped.
 
 ## Overview
 
@@ -104,7 +104,11 @@ These requests run synchronously only when an operator explicitly configures `AI
 3. For the local filesystem-backed S3 service, use `S3_ENDPOINT=http://localhost:9000`, `S3_BUCKET=lensistry` and the local access key and secret `S3RVER`. `WEB_ORIGIN` sets the allowed browser origin. This development service binds only to `127.0.0.1`, requires signed requests, and keeps files in the git-ignored `.local/storage/` directory after restart. It is not a hosted storage service.
 4. Run `bun run dev:all` (or `bun run dev:local`) to start storage, Express and Next.js together without Docker. This uses the PostgreSQL database configured in `.env`; it does not start a database, run migrations or seed data. Individual commands are `bun run dev:storage`, `bun run dev:api` and `bun run dev`.
 5. Open `/sign-in` and use a real account. The verified existing database already contains a store-manager account; do not reset it merely to run the app. For a new database, follow the reviewed migration and admin setup below.
-6. After verifying the target database, run `bun run db:seed-groceries` to add the 18 fictional groceries. This command skips existing product codes and never changes accounts, existing products, photos, history or photo readiness.
+6. After verifying the target database, run `bun run db:seed-groceries` to add metadata for the 23 Philippine-market groceries. The seed skips existing product codes and leaves account and photo records intact.
+
+After applying the migrations, run `bun run db:backfill-catalog` to preview the import. On a verified database and storage bucket, `bun run db:backfill-catalog --apply` updates the matched legacy names, brands and descriptions and stores the catalog images in S3. The import preserves product codes, record IDs and search history. It accepts a repeat run after a failure. Source listings and image URLs are recorded alongside each product code in [the catalog source list](src/api/scripts/catalog-sources.json).
+
+Product browsing uses catalog images. Photo search uses the separate reference photo collection. For a reviewed import, `--archive-references <file>` accepts a JSON array of reference photo IDs to archive. Archiving preserves the original files and stored metadata and takes the photos out of the active gallery and matching. `--image-directory <dir>` can use locally reviewed WebP files named by product code.
 
 The launcher checks required settings and ports before starting services. Running `bun run dev:all` again while it is active prints the app URL and exits successfully. Stop the original command with Ctrl+C to stop all three services before restarting. If another program occupies a required port, the launcher explains which setting to change and leaves that program running. Stale launcher locks are cleared automatically. Hosted or separately managed S3 storage is used directly; the local storage process starts only for localhost endpoints with the `S3RVER` credentials.
 
