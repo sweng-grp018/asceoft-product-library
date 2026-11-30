@@ -66,7 +66,7 @@ type PublicCatalogProps = {
   sort: ProductSort;
   initialMode: "name" | "image";
   imageSearchEnabled: boolean;
-  rows: (CatalogRow & { imageUrl: string | null })[];
+  rows: CatalogRow[];
   total: number;
   page: number;
   pageSize: number;

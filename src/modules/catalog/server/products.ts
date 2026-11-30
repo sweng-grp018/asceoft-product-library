@@ -11,6 +11,7 @@ export function catalogRow(product: Product): CatalogRow {
     name: product.name,
     brand: product.brand ?? "",
     category: product.category || "Uncategorized",
+    imageUrl: product.imageUrl ?? null,
     description: product.description ?? "",
     status: product.indexStatus,
     indexError: product.indexError ?? undefined,

@@ -31,10 +31,7 @@ async function Results({
         key={JSON.stringify([q, page, params.mode, sort])}
         initialMode={params.mode === "image" ? "image" : "name"}
         imageSearchEnabled={imageSearch.enabled}
-        rows={result.products.map((product) => ({
-          ...catalogRow(product),
-          imageUrl: product.imageUrl ?? null,
-        }))}
+        rows={result.products.map(catalogRow)}
         total={result.total}
         page={result.page}
         pageSize={result.pageSize}

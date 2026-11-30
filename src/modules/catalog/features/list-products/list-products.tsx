@@ -148,8 +148,8 @@ export function ListProducts({
         <ListProductsToolbar query={query} onQueryChange={setQuery} />
       </form>
 
-      <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
-        <div className="lg:hidden">
+      <div className="@container overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
+        <div className="@min-[54rem]:hidden">
           <ListProductsCardList
             rows={visibleRows}
             canEdit={canEdit}
@@ -160,7 +160,7 @@ export function ListProducts({
           />
         </div>
 
-        <div className="hidden lg:block">
+        <div className="hidden @min-[54rem]:block">
           <ListProductsTable
             rows={visibleRows}
             canEdit={canEdit}

@@ -12,12 +12,13 @@ export type CatalogRow = {
   brand: string;
   category: string;
   description: string;
+  imageUrl: string | null;
   status: IndexStatus;
   indexError?: string;
 };
 
 /** Editable fields of a catalog record. */
-export type CatalogDraft = Omit<CatalogRow, "id" | "indexError">;
+export type CatalogDraft = Omit<CatalogRow, "id" | "imageUrl" | "indexError">;
 
 export type CatalogEditor =
   | { mode: "create"; row: null; session: number }
