@@ -94,7 +94,7 @@ export function DashboardView({
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 py-5">
             <div className="flex flex-col gap-1">
               <CardTitle>Library at a glance</CardTitle>
-              <CardDescription>The latest products added to your store.</CardDescription>
+              <CardDescription>Your most recently added products.</CardDescription>
             </div>
             <Button asChild variant="brand-ghost">
               <Link href="/products">

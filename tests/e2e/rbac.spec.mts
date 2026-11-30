@@ -5,7 +5,6 @@ const apiURL = process.env.API_INTERNAL_URL ?? process.env.API_URL ?? "http://lo
 const workspacePages = [
   ["/products", "Products"],
   ["/repository", "Photos"],
-  ["/detection", "Photo search"],
 ] as const;
 
 async function apiStatus(page: Page, path: string, token?: string) {
@@ -67,6 +66,25 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
             await expect(page.getByRole("link", { name: title, exact: true })).toBeHidden();
           }
         }
+        if (internal) {
+          await expect(page.locator('[data-slot="sidebar-group-label"]')).toHaveText("Workspace");
+          await expect(page.getByRole("link", { name: "Photo search", exact: true })).toHaveCount(
+            0,
+          );
+          await page.keyboard.press("Control+k");
+          const shortcuts = page.getByRole("dialog", { name: "Search Lensistry" });
+          const arrows = await shortcuts
+            .locator('[data-slot="command-shortcut"] svg')
+            .evaluateAll((icons) => icons.map((icon) => icon.getBoundingClientRect().right));
+          expect(arrows.length).toBeGreaterThan(1);
+          expect(new Set(arrows).size).toBe(1);
+          await page.keyboard.press("Escape");
+          await page.getByRole("tab", { name: "Photo search" }).click();
+          await expect(page).toHaveURL(/\/repository\?tab=search$/);
+          await expect(page.getByRole("link", { name: "Search by image" })).toBeVisible();
+        }
+        await page.goto("/detection");
+        await expect(page).toHaveURL(internal ? /\/repository\?tab=search$/ : /\/search$/);
         const overview = page.getByRole("link", { name: "Overview", exact: true });
         if (admin) await expect(overview).toBeVisible();
         else await expect.soft(overview).toBeHidden({ timeout: 2000 });
@@ -77,6 +95,9 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
         const totalLabel = page.getByText("Products in your library", { exact: true });
         if (admin) {
           await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+          const header = page.locator('[data-slot="sidebar-inset"] > header');
+          await expect(header.getByText("Workspace", { exact: true })).toBeVisible();
+          await expect(header.getByText("Overview", { exact: true })).toBeVisible();
           const summary = await page.request.get(new URL("/products/summary", apiURL).href, {
             headers: { Authorization: `Bearer ${session.accessToken}` },
           });

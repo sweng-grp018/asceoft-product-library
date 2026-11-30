@@ -1,16 +1,10 @@
-import {
-  ArrowUpRight,
-  Images,
-  LayoutDashboard,
-  Package,
-  ScanSearch,
-  Settings,
-  Users,
-} from "lucide-react";
+import { ArrowUpRight, Images, LayoutDashboard, Package, Settings, Users } from "lucide-react";
 import { hasMinRole, type Role } from "@/modules/auth/permissions";
 
+export const workspaceLabel = "Workspace";
+
 export const appPurpose =
-  "Lensistry keeps a grocery store’s product details and photos together, so the team can find the right item and pack size without searching through separate lists.";
+  "Lensistry keeps product details and photos together, so your team can find the right item and pack size without searching through separate lists.";
 
 export type StorePage = {
   label: string;
@@ -19,6 +13,7 @@ export type StorePage = {
   minRole: Role;
   purpose: string;
   example: string;
+  keywords?: string;
 };
 
 export const storePages: StorePage[] = [
@@ -40,20 +35,13 @@ export const storePages: StorePage[] = [
       "I add Isla Pantry Banana Ketchup 320 g with its brand and product code so staff can find the right pack.",
   },
   {
-    label: "Photo search",
-    href: "/detection",
-    icon: ScanSearch,
-    minRole: "STAFF",
-    purpose: "Find a product from a pack photo or look for products in a saved shelf photo.",
-    example: "I upload a photo of an unfamiliar pack to look for matches in the catalog.",
-  },
-  {
     label: "Photos",
     href: "/repository",
     icon: Images,
     minRole: "STAFF",
-    purpose: "Save shelf photos and see which product photos are ready for search.",
-    example: "I save a shelf photo, then check whether the sardines have a prepared product photo.",
+    purpose: "Save shelf photos, prepare product photos, and search for products by photo.",
+    example: "I save a shelf photo, then use Photo search to look for products on the shelf.",
+    keywords: "photo search shelf photos product photos",
   },
   {
     label: "Staff",

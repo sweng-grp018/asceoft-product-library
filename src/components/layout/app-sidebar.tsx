@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Brand } from "./brand";
-import { accountPages, visibleStorePages } from "./navigation";
+import { accountPages, visibleStorePages, workspaceLabel } from "./navigation";
 import { PageGuide } from "./page-guide";
 import { defaultHomePath } from "@/modules/auth/permissions";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
@@ -81,7 +81,7 @@ export function AppSidebar({
             </SidebarMenu>
           </SidebarGroup>
           <SidebarGroup>
-            <SidebarGroupLabel>Store</SidebarGroupLabel>
+            <SidebarGroupLabel>{workspaceLabel}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">
                 {navigation.map(({ label, href, icon: Icon }) => (

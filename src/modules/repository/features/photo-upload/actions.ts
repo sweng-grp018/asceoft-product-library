@@ -48,7 +48,6 @@ export async function finishPhoto(
     "/products",
     "/dashboard",
     "/repository",
-    "/detection",
     ...(productId ? [`/products/${productId}`] : []),
   ])
     revalidatePath(path);
@@ -61,7 +60,6 @@ export async function deleteShelfPhoto(imageId: string): Promise<ActionResult> {
     }
     await api(`/repository/${z.uuid().parse(imageId)}`, { method: "DELETE" });
     revalidatePath("/repository");
-    revalidatePath("/detection");
     return {};
   } catch (error) {
     return actionError(error);

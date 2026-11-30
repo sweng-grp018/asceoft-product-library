@@ -1,26 +1,16 @@
-import { Suspense } from "react";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { api } from "@/lib/api";
 import { allProducts } from "@/modules/catalog/server/products";
 import { currentAccount } from "@/modules/auth/server/viewer";
 import { can } from "@/modules/auth/server/permissions";
-import { PageHeading } from "@/components/layout/page-heading";
-import { PageLoading } from "@/components/layout/page-loading";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatShelfPhotoDate } from "@/modules/repository/features/photo-library/shelf-photos";
 import { ShelfAnalysisForm } from "@/modules/repository/features/shelf-analysis/shelf-analysis-form";
 
-export const metadata: Metadata = { title: "Photo search" };
-
-export default function PhotoSearch() {
+export function PhotoSearch() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading
-        title="Photo search"
-        description="Find one product from a pack photo or look for several products in a saved shelf photo."
-      />
       <Card className="max-w-4xl border-line">
         <CardHeader>
           <CardTitle>Product photo</CardTitle>
@@ -34,9 +24,7 @@ export default function PhotoSearch() {
           </Button>
         </CardContent>
       </Card>
-      <Suspense fallback={<PageLoading />}>
-        <ShelfAnalysis />
-      </Suspense>
+      <ShelfAnalysis />
     </div>
   );
 }
@@ -64,12 +52,12 @@ async function ShelfAnalysis() {
                   href="/repository"
                   className="font-medium text-brand underline underline-offset-2"
                 >
-                  Photos
+                  Shelf photos
                 </Link>
                 .
               </>
             ) : (
-              "No saved shelf photos yet. Upload a shelf photo in Photos first to find products."
+              "No saved shelf photos yet. Add one in Shelf photos to find products."
             )
           ) : (
             "Photo search is unavailable right now. You can still save and view shelf photos."
