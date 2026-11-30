@@ -204,6 +204,14 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
+[data-sidebar-resizing] {
+    user-select: none;
+}
+
+[data-sidebar-resizing] :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
+    transition: none;
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

@@ -25,17 +25,20 @@ import { defaultHomePath, workspaceAdminLabel } from "@/modules/auth/permissions
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { GlobalSearchDialog } from "./global-search";
+import { WorkspaceSidebarDivider } from "./workspace-sidebar-divider";
 
 export function AppSidebar({
   role,
   logout,
   name,
   accountId,
+  sidebarWidth,
 }: {
   role: string;
   logout: () => Promise<void>;
   name: string;
   accountId: string;
+  sidebarWidth: number;
 }) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -57,7 +60,7 @@ export function AppSidebar({
 
   return (
     <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-      <Sidebar className="border-r border-sidebar-border">
+      <Sidebar id="workspace-navigation" className="border-r border-sidebar-border">
         <SidebarHeader className="px-6 py-7">
           <Brand href={defaultHomePath(role)} />
         </SidebarHeader>
@@ -165,6 +168,7 @@ export function AppSidebar({
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
+        <WorkspaceSidebarDivider initialWidth={sidebarWidth} />
       </Sidebar>
       <GlobalSearchDialog
         role={role}

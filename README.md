@@ -38,7 +38,7 @@ JWT access checks re-read the user’s database role. Password changes invalidat
 
 In the workspace, **Ctrl+K** or **Command+K** opens product suggestions and page shortcuts. Recently opened suggestions stay in the current browser tab. The profile is available from the name at the bottom of the sidebar.
 
-The sidebar’s **Page guide** explains what each available page does and gives a practical example. You can open pages directly from the guide or copy it as Markdown.
+The sidebar’s **Page guide** explains what each available page does and gives a practical example. You can open pages directly from the guide or copy it as Markdown. On desktop you can drag the navigation divider or resize it with the arrow keys. The app remembers your navigation width in the browser.
 
 ## Architecture
 
