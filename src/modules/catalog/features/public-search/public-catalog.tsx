@@ -2,7 +2,16 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useContext, useState } from "react";
-import { ArrowRight, Package, Search, X } from "lucide-react";
+import {
+  ArrowRight,
+  ImageIcon,
+  LayoutDashboard,
+  LogIn,
+  Package,
+  Search,
+  UserRound,
+  X,
+} from "lucide-react";
 import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +30,8 @@ import {
 } from "@/components/ui/input-group";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { SectionTab, SectionTabsList } from "@/components/layout/section-tabs";
 import { ImageSearchForm } from "@/modules/search/features/image-search/image-search-form";
 import { defaultHomePath } from "@/modules/auth/permissions";
 import type { CatalogRow } from "../list-products/list-products.types";
@@ -79,6 +89,7 @@ function CatalogContent({
 }: PublicCatalogProps) {
   const [query, setQuery] = useState(initialQuery);
   const products = rows;
+  const AccountIcon = !account ? LogIn : account.role === "PUBLIC" ? UserRound : LayoutDashboard;
   return (
     <main className="min-h-dvh bg-page">
       <header className="border-b border-line bg-background">
@@ -94,8 +105,8 @@ function CatalogContent({
                   : "/sign-in"
               }
             >
-              {account ? (account.role === "PUBLIC" ? "Profile" : "My store") : "Sign in"}
-              <ArrowRight data-icon="inline-end" />
+              <AccountIcon data-icon="inline-start" aria-hidden />
+              {account ? (account.role === "PUBLIC" ? "Profile" : "Open workspace") : "Sign in"}
             </Link>
           </Button>
         </div>
@@ -103,25 +114,26 @@ function CatalogContent({
       <section className="mx-auto flex max-w-6xl flex-col gap-7 px-5 py-10 sm:py-14">
         <div className="flex max-w-2xl flex-col gap-4">
           <Badge variant="secondary" className="w-fit">
-            Grocery products
+            Public catalog
           </Badge>
           <h1 className="text-4xl font-semibold tracking-tight text-brand-ink sm:text-5xl">
             Browse products
           </h1>
           <p className="max-w-lg text-sm leading-relaxed text-ink-muted sm:text-base">
-            Find rice, canned goods, drinks, and everyday essentials by name, brand, product code,
-            or photo.
+            Find products by name, brand, product code, or photo.
           </p>
         </div>
         <Tabs defaultValue={initialMode} className="gap-5">
-          <TabsList aria-label="Search method" className="h-10">
-            <TabsTrigger value="name" className="px-3">
+          <SectionTabsList aria-label="Search method">
+            <SectionTab value="name">
+              <Search aria-hidden />
               Search by name
-            </TabsTrigger>
-            <TabsTrigger value="image" className="px-3">
+            </SectionTab>
+            <SectionTab value="image">
+              <ImageIcon aria-hidden />
               Search by image
-            </TabsTrigger>
-          </TabsList>
+            </SectionTab>
+          </SectionTabsList>
           <TabsContent
             value="name"
             forceMount
@@ -130,7 +142,7 @@ function CatalogContent({
             <form action="/search" className="flex max-w-2xl items-end gap-3">
               <Field className="max-w-2xl">
                 <FieldLabel htmlFor="public-search" className="sr-only">
-                  Find grocery products
+                  Find products
                 </FieldLabel>
                 <InputGroup className="h-12 bg-background">
                   <InputGroupAddon>
@@ -249,7 +261,7 @@ function CatalogContent({
           </TabsContent>
         </Tabs>
         <footer className="py-6 text-center text-xs text-ink-muted">
-          Browse the store’s products. No sign-in needed.
+          You can browse products without signing in.
         </footer>
       </section>
     </main>

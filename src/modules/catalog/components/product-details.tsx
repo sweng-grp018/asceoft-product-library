@@ -45,7 +45,7 @@ export function ProductDetailsView({
           <Card className="border-line">
             <CardHeader>
               <CardTitle>Product details</CardTitle>
-              <CardDescription>{product.category || "Other groceries"}</CardDescription>
+              <CardDescription>{product.category || "Uncategorized"}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
               <p className="text-sm leading-relaxed text-ink-muted">

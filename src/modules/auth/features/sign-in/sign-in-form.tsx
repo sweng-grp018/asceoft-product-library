@@ -18,7 +18,7 @@ export function SignInForm({ error }: { error: ReactNode }) {
     <>
       <header className="flex flex-col gap-2">
         <p className="text-xs font-semibold tracking-[0.16em] text-brand uppercase">
-          Your grocery library
+          Your product library
         </p>
         <h1 className="text-3xl font-semibold tracking-tight text-brand-ink sm:text-4xl">
           Welcome back.

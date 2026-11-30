@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: "%s | Lensistry",
   },
   description:
-    "A shared grocery product library for stores in the Philippines. Find products, save photos, and keep product details in one place.",
+    "A shared product library for teams in the Philippines. Find products, save photos, and keep product details in one place.",
   applicationName: "Lensistry",
 };
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BookOpen, Copy } from "lucide-react";
+import { ArrowUpRight, BookOpen, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import {
@@ -13,15 +13,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { accountPages, appPurpose, visibleStorePages } from "./navigation";
+
+const signOut = "Use Sign out in the sidebar when you finish on a shared device.";
 
 export function PageGuide({ role, onVisit }: { role: string; onVisit: () => void }) {
   const [open, setOpen] = useState(false);
@@ -34,13 +28,14 @@ export function PageGuide({ role, onVisit }: { role: string; onVisit: () => void
       "| Page | What it does | Example |",
       "| --- | --- | --- |",
       ...pages.map((page) => `| ${page.label} | ${page.purpose} | ${page.example} |`),
-      "| Sign out | End your sign-in on this device. | I sign out before another person uses the store computer. |",
+      "",
+      signOut,
     ].join("\n");
     try {
       await navigator.clipboard.writeText(markdown);
-      setCopyMessage("Table copied.");
+      setCopyMessage("Page guide copied.");
     } catch {
-      setCopyMessage("Could not copy. You can select the table text instead.");
+      setCopyMessage("Could not copy. You can select the guide text.");
     }
   }
   return (
@@ -57,56 +52,35 @@ export function PageGuide({ role, onVisit }: { role: string; onVisit: () => void
           <span>Page guide</span>
         </SidebarMenuButton>
       </DialogTrigger>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-5xl">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto p-5 sm:max-w-3xl sm:p-6">
         <DialogHeader className="pr-7">
-          <DialogTitle>Your grocery library</DialogTitle>
+          <DialogTitle>Page guide</DialogTitle>
           <DialogDescription>{appPurpose}</DialogDescription>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          Use this guide to review each page. The table follows the pages available to your account.
-        </p>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Page</TableHead>
-              <TableHead>What it does</TableHead>
-              <TableHead>Example</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {pages.map((page) => (
-              <TableRow key={page.href}>
-                <TableCell className="align-top">
-                  <Link
-                    className="font-medium text-brand hover:underline"
-                    href={page.href}
-                    onClick={() => {
-                      setOpen(false);
-                      onVisit();
-                    }}
-                  >
-                    {page.label}
-                  </Link>
-                </TableCell>
-                <TableCell className="min-w-48 align-top whitespace-normal">
-                  {page.purpose}
-                </TableCell>
-                <TableCell className="min-w-64 align-top whitespace-normal">
-                  {page.example}
-                </TableCell>
-              </TableRow>
-            ))}
-            <TableRow>
-              <TableCell className="align-top font-medium">Sign out</TableCell>
-              <TableCell className="align-top whitespace-normal">
-                End your sign-in on this device.
-              </TableCell>
-              <TableCell className="align-top whitespace-normal">
-                I sign out before another person uses the store computer.
-              </TableCell>
-            </TableRow>
-          </TableBody>
-        </Table>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {pages.map(({ icon: Icon, ...page }) => (
+            <li
+              key={page.href}
+              className="flex min-w-0 flex-col gap-2 rounded-lg border border-line p-4"
+            >
+              <Link
+                className="inline-flex w-fit items-center gap-2 font-semibold text-brand hover:underline"
+                href={page.href}
+                onClick={() => {
+                  setOpen(false);
+                  onVisit();
+                }}
+              >
+                <Icon className="size-4" aria-hidden />
+                {page.label}
+                <ArrowUpRight className="size-3.5" aria-hidden />
+              </Link>
+              <p>{page.purpose}</p>
+              <p className="text-xs leading-relaxed text-ink-muted">{page.example}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-ink-muted">{signOut}</p>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" onClick={copyTable}>
             <Copy data-icon="inline-start" />

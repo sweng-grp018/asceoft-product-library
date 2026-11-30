@@ -46,7 +46,7 @@ export function ListProductsTable({
   return (
     <Table className="table-fixed">
       <TableCaption className="sr-only">
-        Grocery products with product code, brand and photo status.
+        Products with product code, brand and photo status.
       </TableCaption>
 
       <TableHeader>

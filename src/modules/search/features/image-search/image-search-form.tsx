@@ -159,7 +159,7 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
       <Card className="w-full border-line">
         <CardHeader>
           <CardTitle>Search by image</CardTitle>
-          <CardDescription>Choose a clear photo of one or more grocery products.</CardDescription>
+          <CardDescription>Choose a clear photo of one or more products.</CardDescription>
         </CardHeader>
         <CardContent className="grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
           <form

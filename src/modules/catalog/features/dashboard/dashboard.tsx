@@ -40,7 +40,7 @@ export function DashboardView({
     {
       label: "Products in your library",
       value: total,
-      detail: "Saved grocery products",
+      detail: "Saved products",
       icon: Package,
     },
     {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { ArrowLeft, LogOut } from "lucide-react";
 import { currentAccount } from "@/modules/auth/server/viewer";
 import { defaultHomePath } from "@/modules/auth/server/permissions";
 import { AccountDetails } from "@/modules/auth/components/account-details";
@@ -20,15 +21,24 @@ export default async function Account() {
       <div className="flex items-center justify-between gap-3">
         <Brand href="/search" />
         <ConfirmActionDialog
-          trigger={<Button variant="outline">Sign out</Button>}
+          trigger={
+            <Button variant="outline">
+              <LogOut data-icon="inline-start" aria-hidden />
+              Sign out
+            </Button>
+          }
           title="Sign out?"
           description="You’ll need to sign in again to access your profile."
           confirmLabel="Sign out"
           action={logout}
         />
       </div>
-      <Link href={defaultHomePath(account.role)} className="text-sm text-brand hover:underline">
-        Back to {account.role === "PUBLIC" ? "products" : "your store"}
+      <Link
+        href={defaultHomePath(account.role)}
+        className="inline-flex w-fit items-center gap-2 text-sm text-brand hover:underline"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        Back to {account.role === "PUBLIC" ? "products" : "workspace"}
       </Link>
       <AccountDetails account={account} />
     </main>

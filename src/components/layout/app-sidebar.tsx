@@ -21,7 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { Brand } from "./brand";
 import { accountPages, visibleStorePages, workspaceLabel } from "./navigation";
 import { PageGuide } from "./page-guide";
-import { defaultHomePath } from "@/modules/auth/permissions";
+import { defaultHomePath, workspaceAdminLabel } from "@/modules/auth/permissions";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { GlobalSearchDialog } from "./global-search";
@@ -142,7 +142,7 @@ export function AppSidebar({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{name}</p>
                     <p className="truncate text-[11px] text-ink-muted">
-                      {role === "ADMIN" ? "Store manager" : "Staff"}
+                      {role === "ADMIN" ? workspaceAdminLabel : "Staff"}
                     </p>
                   </div>
                   <ChevronRight aria-hidden />

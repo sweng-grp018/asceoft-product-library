@@ -3,7 +3,7 @@ import { withSearchProducts } from "../../src/api/test-support/search-products.j
 import { withSignInAccount } from "../../src/api/test-support/sign-in-account.js";
 
 async function search(page: Page, query: string) {
-  await page.getByLabel("Find grocery products").fill(query);
+  await page.getByLabel("Find products").fill(query);
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: query })).toBeVisible();
 }
@@ -43,7 +43,7 @@ async function checkPublicSearch(page: Page, accountLink: string) {
       await expect(pages.getByRole("button", { name: "Next" })).toBeDisabled();
       await pages.getByRole("link", { name: "Previous" }).click();
       await expect(pages).toContainText("Page 1 of 2");
-      await expect(page.getByLabel("Find grocery products")).toHaveValue(target.brand);
+      await expect(page.getByLabel("Find products")).toHaveValue(target.brand);
     });
 
     await test.step("Recover from a search with no results", async () => {
@@ -51,7 +51,7 @@ async function checkPublicSearch(page: Page, accountLink: string) {
       await expect(page.getByRole("heading", { name: "No products found" })).toBeVisible();
       await expect(details).toHaveCount(0);
       await page.getByRole("link", { name: "Clear search" }).click();
-      await expect(page.getByLabel("Find grocery products")).toHaveValue("");
+      await expect(page.getByLabel("Find products")).toHaveValue("");
       await expect(details.first()).toBeVisible();
     });
   });
@@ -69,7 +69,16 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       await page.getByLabel("Password", { exact: true }).fill(password);
       await page.getByRole("button", { name: "Sign in", exact: true }).click();
       await expect(page).not.toHaveURL(/\/sign-in(?:\?|$)/);
-      await checkPublicSearch(page, role === "PUBLIC" ? "Profile" : "My store");
+      await checkPublicSearch(page, role === "PUBLIC" ? "Profile" : "Open workspace");
+      if (role === "PUBLIC") {
+        await page.getByRole("link", { name: "Profile", exact: true }).click();
+        await expect(page.getByText("Product browsing account", { exact: true })).toBeVisible();
+        const back = page.getByRole("link", { name: "Back to products" });
+        await expect(back.locator("svg")).toBeVisible();
+        await expect(page.getByRole("button", { name: "Sign out" }).locator("svg")).toBeVisible();
+        await back.click();
+        await expect(page).toHaveURL(/\/search$/);
+      }
     });
   });
 }

@@ -14,7 +14,7 @@ const userSchema = z.object({
 });
 export async function createStaffUser(data: FormData): Promise<ActionResult> {
   if (!can((await auth())?.user.role, "users:manage"))
-    return { error: "Only your store manager can add staff." };
+    return { error: "Only a workspace admin can add staff." };
   const user = userSchema.safeParse({
     email: data.get("email"),
     password: data.get("password"),
@@ -50,7 +50,7 @@ export async function updateAccount(data: FormData): Promise<ActionResult> {
 
 export async function resetStaffPassword(userId: string, data: FormData): Promise<ActionResult> {
   if (!can((await auth())?.user.role, "users:manage"))
-    return { error: "Only your store manager can reset passwords." };
+    return { error: "Only a workspace admin can reset passwords." };
   const input = z.string().min(12).max(128).safeParse(data.get("password"));
   if (!input.success) return { error: "Use a password with at least 12 characters." };
   try {

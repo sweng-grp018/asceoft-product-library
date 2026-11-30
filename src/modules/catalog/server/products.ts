@@ -9,7 +9,7 @@ export function catalogRow(product: Product): CatalogRow {
     sku: product.sku,
     name: product.name,
     brand: product.brand ?? "",
-    category: product.category ?? "Other groceries",
+    category: product.category || "Uncategorized",
     description: product.description ?? "",
     status: product.indexStatus,
     indexError: product.indexError ?? undefined,

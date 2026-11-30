@@ -5,6 +5,7 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ActionForm } from "@/components/action-form";
 import { updateAccount } from "@/modules/auth/features/manage-users/actions";
+import { workspaceAdminLabel } from "@/modules/auth/permissions";
 export function AccountDetails({ account }: { account: Account }) {
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -14,10 +15,10 @@ export function AccountDetails({ account }: { account: Account }) {
           <CardTitle>Personal details</CardTitle>
           <CardDescription>
             {account.role === "ADMIN"
-              ? "Store manager"
+              ? workspaceAdminLabel
               : account.role === "STAFF"
                 ? "Staff account"
-                : "Grocery browsing account"}
+                : "Product browsing account"}
           </CardDescription>
         </CardHeader>
         <CardContent>

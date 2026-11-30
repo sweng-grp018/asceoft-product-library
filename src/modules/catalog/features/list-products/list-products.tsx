@@ -128,7 +128,7 @@ export function ListProducts({
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Products"
-        description="Keep your store’s grocery products easy to find."
+        description="Find and manage products in your library."
         action={
           canCreate && (
             <Button type="button" variant="brand" size="xl" onClick={openCreate}>
