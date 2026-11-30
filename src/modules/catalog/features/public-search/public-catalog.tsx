@@ -2,6 +2,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useContext, useState } from "react";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { productSorts, type ProductSort } from "@/api/modules/catalog/product-sort";
 import {
   ArrowRight,
   ImageIcon,
@@ -61,6 +63,7 @@ function CatalogThumbnail({ url, name }: { url: string | null; name: string }) {
 
 type PublicCatalogProps = {
   initialQuery: string;
+  sort: ProductSort;
   initialMode: "name" | "image";
   imageSearchEnabled: boolean;
   rows: (CatalogRow & { imageUrl: string | null })[];
@@ -68,6 +71,13 @@ type PublicCatalogProps = {
   page: number;
   pageSize: number;
   account?: { name: string; role: string } | null;
+};
+
+const sortLabels: Record<ProductSort, string> = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+  "name-asc": "Name A to Z",
+  "name-desc": "Name Z to A",
 };
 
 export function PublicCatalog(props: PublicCatalogProps) {
@@ -86,11 +96,19 @@ function CatalogContent({
   total,
   page,
   pageSize,
+  sort,
   account,
 }: PublicCatalogProps) {
   const [query, setQuery] = useState(initialQuery);
   const products = rows;
   const AccountIcon = !account ? LogIn : account.role === "PUBLIC" ? UserRound : LayoutDashboard;
+  function catalogUrl(q: string, page: number) {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (sort !== "newest") params.set("sort", sort);
+    if (page > 1) params.set("page", String(page));
+    return params.size ? `/search?${params}` : "/search";
+  }
   return (
     <main className="min-h-dvh bg-page">
       <header className="border-b border-line bg-background">
@@ -143,7 +161,7 @@ function CatalogContent({
             forceMount
             className="flex flex-col gap-6 data-[state=inactive]:hidden"
           >
-            <form action="/search" className="flex max-w-2xl items-end gap-3">
+            <form id="catalog-search" action="/search" className="flex max-w-2xl items-end gap-3">
               <Field className="min-w-0 max-w-2xl">
                 <FieldLabel htmlFor="public-search" className="sr-only">
                   Find products
@@ -177,11 +195,30 @@ function CatalogContent({
                 Search
               </Button>
             </form>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <p role="status" className="text-sm text-ink-muted">
                 {total} {total === 1 ? "product" : "products"}
                 {initialQuery ? ` matching “${initialQuery}”` : " available"}
               </p>
+              <div className="flex items-center gap-2">
+                <label htmlFor="catalog-sort" className="text-sm text-ink-muted">
+                  Sort by
+                </label>
+                <NativeSelect
+                  id="catalog-sort"
+                  name="sort"
+                  form="catalog-search"
+                  className="rounded-lg bg-background"
+                  defaultValue={sort}
+                  onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                >
+                  {productSorts.map((value) => (
+                    <NativeSelectOption key={value} value={value}>
+                      {sortLabels[value]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((product) => (
@@ -192,7 +229,7 @@ function CatalogContent({
                   <CardHeader>
                     <CatalogThumbnail url={product.imageUrl} name={product.name} />
                     <CardDescription>
-                      {product.brand} · {product.category}
+                      {[product.brand, product.category].filter(Boolean).join(" · ")}
                     </CardDescription>
                     <CardTitle>
                       <Link
@@ -205,7 +242,7 @@ function CatalogContent({
                   </CardHeader>
                   <CardContent>
                     <p className="line-clamp-2 text-sm leading-relaxed text-ink-muted">
-                      {product.description}
+                      {product.description.trim() || "No description available."}
                     </p>
                   </CardContent>
                   <CardFooter className="mt-auto justify-between">
@@ -228,7 +265,7 @@ function CatalogContent({
                   Try a different name, brand, or product code.
                 </p>
                 <Button asChild variant="outline">
-                  <Link href="/search">Clear search</Link>
+                  <Link href={catalogUrl("", 1)}>Clear search</Link>
                 </Button>
               </div>
             )}
@@ -239,9 +276,7 @@ function CatalogContent({
                 </Button>
               ) : (
                 <Button asChild variant="outline">
-                  <Link href={`/search?q=${encodeURIComponent(initialQuery)}&page=${page - 1}`}>
-                    Previous
-                  </Link>
+                  <Link href={catalogUrl(initialQuery, page - 1)}>Previous</Link>
                 </Button>
               )}
               <p className="text-xs text-ink-muted">
@@ -253,9 +288,7 @@ function CatalogContent({
                 </Button>
               ) : (
                 <Button asChild variant="outline">
-                  <Link href={`/search?q=${encodeURIComponent(initialQuery)}&page=${page + 1}`}>
-                    Next
-                  </Link>
+                  <Link href={catalogUrl(initialQuery, page + 1)}>Next</Link>
                 </Button>
               )}
             </nav>

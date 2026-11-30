@@ -1,6 +1,7 @@
 import "server-only";
 import { api, type Product } from "@/lib/api";
 import type { CatalogRow } from "../features/list-products/list-products.types";
+import type { ProductSort } from "@/api/modules/catalog/product-sort";
 
 export type ProductPage = { products: Product[]; total: number; page: number; pageSize: number };
 export function catalogRow(product: Product): CatalogRow {
@@ -15,8 +16,9 @@ export function catalogRow(product: Product): CatalogRow {
     indexError: product.indexError ?? undefined,
   };
 }
-export async function productPage(query = "", page = 1) {
-  return api<ProductPage>(`/products?q=${encodeURIComponent(query)}&page=${page}`, {}, false);
+export async function productPage(query = "", page = 1, sort: ProductSort = "newest") {
+  const params = new URLSearchParams({ q: query, page: String(page), sort });
+  return api<ProductPage>(`/products?${params}`, {}, false);
 }
 export async function allProducts() {
   const first = await api<ProductPage>("/products?pageSize=100", {}, false);
