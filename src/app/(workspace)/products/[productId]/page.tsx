@@ -9,11 +9,11 @@ async function Details({ params }: { params: Promise<{ productId: string }> }) {
   const { productId } = await params;
   try {
     const [result, account, photoResult] = await Promise.all([
-      api<{ product: Product; serverInferenceEnabled: boolean }>(
-        `/products/${encodeURIComponent(productId)}`,
-        {},
-        false,
-      ),
+      api<{
+        product: Product;
+        catalogImageUrl: string | null;
+        serverInferenceEnabled: boolean;
+      }>(`/products/${encodeURIComponent(productId)}`, {}, false),
       currentAccount(),
       api<{ images: { id: string; url: string }[] }>(
         `/products/${encodeURIComponent(productId)}/images`,
@@ -23,6 +23,7 @@ async function Details({ params }: { params: Promise<{ productId: string }> }) {
       <ProductDetailsView
         product={result.product}
         photos={photoResult.images}
+        catalogImageUrl={result.catalogImageUrl}
         canEdit={can(account?.role, "products:edit")}
         canManageReferenceImages={can(account?.role, "reference-images:manage")}
         canPrepare={result.serverInferenceEnabled && can(account?.role, "indexing:run")}
