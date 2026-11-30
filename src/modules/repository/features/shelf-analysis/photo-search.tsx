@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Images, ScanSearch } from "lucide-react";
 import { api } from "@/lib/api";
 import { allProducts } from "@/modules/catalog/server/products";
 import { currentAccount } from "@/modules/auth/server/viewer";
@@ -20,7 +21,10 @@ export function PhotoSearch() {
         </CardHeader>
         <CardContent>
           <Button asChild variant="outline">
-            <Link href="/search?mode=image">Search by image</Link>
+            <Link href="/search?mode=image">
+              <ScanSearch data-icon="inline-start" aria-hidden />
+              Search by image
+            </Link>
           </Button>
         </CardContent>
       </Card>
@@ -49,7 +53,7 @@ async function ShelfAnalysis() {
                 Choose a saved shelf photo from your gallery to find products. Need to scan a new
                 shelf? Upload it first in{" "}
                 <Link
-                  href="/repository"
+                  href="/repository?tab=shelf"
                   className="font-medium text-brand underline underline-offset-2"
                 >
                   Shelf photos
@@ -78,7 +82,8 @@ async function ShelfAnalysis() {
           />
         ) : (
           <Button asChild variant="outline">
-            <Link href="/repository">
+            <Link href="/repository?tab=shelf">
+              <Images data-icon="inline-start" aria-hidden />
               {images.length ? "View shelf photos" : "Add a shelf photo"}
             </Link>
           </Button>

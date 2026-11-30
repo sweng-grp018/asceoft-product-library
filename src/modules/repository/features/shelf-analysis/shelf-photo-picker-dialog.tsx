@@ -61,7 +61,7 @@ export function ShelfPhotoPickerDialog({
           <DialogDescription>
             Select a photo from your Photos gallery. To scan a new shelf, upload it in{" "}
             <Link
-              href="/repository"
+              href="/repository?tab=shelf"
               className="font-medium text-brand underline underline-offset-2"
             >
               Photos
@@ -110,7 +110,7 @@ export function ShelfPhotoPickerDialog({
         </div>
         <DialogFooter className="sm:justify-between">
           <Button asChild variant="outline">
-            <Link href="/repository">
+            <Link href="/repository?tab=shelf">
               <Images data-icon="inline-start" />
               Upload in Photos
             </Link>

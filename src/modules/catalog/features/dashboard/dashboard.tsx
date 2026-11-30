@@ -175,7 +175,7 @@ export function DashboardView({
             </CardHeader>
             <CardFooter>
               <Button asChild variant="brand-ghost">
-                <Link href="/repository">
+                <Link href="/repository?tab=shelf">
                   <ImagePlus data-icon="inline-start" />
                   View shelf photos
                 </Link>

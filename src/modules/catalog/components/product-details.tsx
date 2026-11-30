@@ -16,6 +16,7 @@ export function ProductDetailsView({
   canPrepare = false,
   publicView = false,
   fromImageSearch = false,
+  fromPhotos = false,
 }: {
   product: Product;
   photos?: { id: string; url: string | null }[];
@@ -24,10 +25,15 @@ export function ProductDetailsView({
   canPrepare?: boolean;
   publicView?: boolean;
   fromImageSearch?: boolean;
+  fromPhotos?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <ProductDetailsBackLink publicView={publicView} fromImageSearch={fromImageSearch} />
+      <ProductDetailsBackLink
+        publicView={publicView}
+        fromImageSearch={fromImageSearch}
+        fromPhotos={fromPhotos}
+      />
       {publicView && (
         <PageHeading
           title={product.name}

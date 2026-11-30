@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { withSignInAccount } from "../../src/api/test-support/sign-in-account.js";
+import { withSearchProducts } from "../../src/api/test-support/search-products.js";
 
 const apiURL = process.env.API_INTERNAL_URL ?? process.env.API_URL ?? "http://localhost:4000";
 const workspacePages = [
@@ -20,6 +21,49 @@ test("signed-out visitors must sign in to open the dashboard", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   await expect(page.getByText("Products in your library", { exact: true })).toBeHidden();
   expect(await apiStatus(page, "/products/summary")).toBe(401);
+});
+
+test("Photos remembers its tab and product details return to the originating page", async ({
+  page,
+}) => {
+  await withSignInAccount("STAFF", async ({ email, password }) => {
+    await page.goto("/sign-in");
+    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/\/products$/);
+
+    await withSearchProducts(async ([product]) => {
+      await page.goto("/repository?tab=products");
+      await page
+        .locator('[data-slot="card"]')
+        .filter({ has: page.getByText(product.sku, { exact: true }) })
+        .getByRole("link", { name: "View product and photos" })
+        .click();
+      await page.reload();
+      await page.getByRole("link", { name: "Back to Photos" }).click();
+      const productPhotos = page.getByRole("tab", { name: "Product photos" });
+      await expect(productPhotos).toHaveAttribute("aria-selected", "true");
+
+      await page.getByRole("link", { name: "Products", exact: true }).click();
+      await page.getByRole("link", { name: product.name, exact: true }).click();
+      await expect(page.getByRole("link", { name: "Back to products" })).toHaveAttribute(
+        "href",
+        "/products",
+      );
+      await page.getByRole("link", { name: "Photos", exact: true }).click();
+      await expect(productPhotos).toHaveAttribute("aria-selected", "true");
+    });
+
+    for (const name of ["Photo search", "Shelf photos"]) {
+      const tab = page.getByRole("tab", { name, exact: true });
+      await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      await page.getByRole("link", { name: "Products", exact: true }).click();
+      await page.getByRole("link", { name: "Photos", exact: true }).click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+    }
+  });
 });
 
 for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
