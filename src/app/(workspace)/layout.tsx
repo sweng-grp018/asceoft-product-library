@@ -33,9 +33,12 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
 
       <SidebarInset className="min-w-0 bg-page">
         <WorkspaceHeader />
-        <main id="main-content" className="mx-auto w-full max-w-[1600px] flex-1 p-4 sm:p-6 lg:p-8">
+        <div
+          id="main-content"
+          className="viewport-gutter viewport-bottom mx-auto w-full max-w-[1600px] flex-1 pt-8 sm:p-6 lg:p-8"
+        >
           {children}
-        </main>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

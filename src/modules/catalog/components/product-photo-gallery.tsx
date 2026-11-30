@@ -227,7 +227,7 @@ export function ProductPhotoGallery({
                 >
                   <ProductPhotoImage photo={photo} name={`${productName}, photo ${index + 1}`} />
                   {selection.includes(photo.id) && (
-                    <span className="absolute right-2 top-2 rounded-full bg-brand p-1.5 text-white">
+                    <span className="absolute right-2 top-2 rounded-full bg-brand p-1.5 text-brand-foreground">
                       <Check aria-hidden className="size-4" />
                     </span>
                   )}

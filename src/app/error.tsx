@@ -7,7 +7,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-col gap-4 px-6 py-16">
+    <main className="viewport-gutter viewport-bottom mx-auto flex w-full max-w-xl flex-col gap-4 pt-16">
       <h1 className="text-2xl font-semibold text-brand-ink">We could not load this page.</h1>
       <p className="text-sm text-ink-muted">
         Please try again. If it keeps happening, contact a workspace admin.

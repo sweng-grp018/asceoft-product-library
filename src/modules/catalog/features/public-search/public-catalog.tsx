@@ -32,6 +32,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { SectionTab, SectionTabsList } from "@/components/layout/section-tabs";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ImageSearchForm } from "@/modules/search/features/image-search/image-search-form";
 import { defaultHomePath } from "@/modules/auth/permissions";
 import type { CatalogRow } from "../list-products/list-products.types";
@@ -93,25 +94,28 @@ function CatalogContent({
   return (
     <main className="min-h-dvh bg-page">
       <header className="border-b border-line bg-background">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
+        <div className="viewport-gutter viewport-top mx-auto flex max-w-6xl items-center justify-between gap-2 pb-5 max-[380px]:flex-wrap sm:gap-4">
           <Brand href="/search" />
-          <Button asChild variant="outline" size="xl">
-            <Link
-              href={
-                account
-                  ? account.role === "PUBLIC"
-                    ? "/account"
-                    : defaultHomePath(account.role)
-                  : "/sign-in"
-              }
-            >
-              <AccountIcon data-icon="inline-start" aria-hidden />
-              {account ? (account.role === "PUBLIC" ? "Profile" : "Open workspace") : "Sign in"}
-            </Link>
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <ThemeToggle />
+            <Button asChild variant="outline" size="xl" className="max-sm:px-2">
+              <Link
+                href={
+                  account
+                    ? account.role === "PUBLIC"
+                      ? "/account"
+                      : defaultHomePath(account.role)
+                    : "/sign-in"
+                }
+              >
+                <AccountIcon data-icon="inline-start" aria-hidden />
+                {account ? (account.role === "PUBLIC" ? "Profile" : "Open workspace") : "Sign in"}
+              </Link>
+            </Button>
+          </div>
         </div>
       </header>
-      <section className="mx-auto flex max-w-6xl flex-col gap-7 px-5 py-10 sm:py-14">
+      <section className="viewport-gutter viewport-bottom mx-auto flex max-w-6xl flex-col gap-7 pt-10 sm:py-14">
         <div className="flex max-w-2xl flex-col gap-4">
           <Badge variant="secondary" className="w-fit">
             Public catalog
@@ -140,7 +144,7 @@ function CatalogContent({
             className="flex flex-col gap-6 data-[state=inactive]:hidden"
           >
             <form action="/search" className="flex max-w-2xl items-end gap-3">
-              <Field className="max-w-2xl">
+              <Field className="min-w-0 max-w-2xl">
                 <FieldLabel htmlFor="public-search" className="sr-only">
                   Find products
                 </FieldLabel>
@@ -153,7 +157,7 @@ function CatalogContent({
                     name="q"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search a name, brand, or product code…"
+                    placeholder="Name, brand, or code"
                     maxLength={150}
                   />
                   {query && (

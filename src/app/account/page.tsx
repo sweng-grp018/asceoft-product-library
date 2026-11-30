@@ -10,6 +10,7 @@ import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/modules/auth/features/sign-in/actions";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 export const instant = false;
 export const metadata: Metadata = { title: "Profile" };
 export default async function Account() {
@@ -17,21 +18,24 @@ export default async function Account() {
   const account = await currentAccount();
   if (!account) redirect("/sign-in");
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-5 py-8">
+    <main className="viewport-gutter viewport-top viewport-bottom mx-auto flex w-full max-w-3xl flex-col gap-8 sm:py-8">
       <div className="flex items-center justify-between gap-3">
         <Brand href="/search" />
-        <ConfirmActionDialog
-          trigger={
-            <Button variant="outline">
-              <LogOut data-icon="inline-start" aria-hidden />
-              Sign out
-            </Button>
-          }
-          title="Sign out?"
-          description="You’ll need to sign in again to access your profile."
-          confirmLabel="Sign out"
-          action={logout}
-        />
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <ThemeToggle />
+          <ConfirmActionDialog
+            trigger={
+              <Button variant="outline">
+                <LogOut data-icon="inline-start" aria-hidden />
+                Sign out
+              </Button>
+            }
+            title="Sign out?"
+            description="You’ll need to sign in again to access your profile."
+            confirmLabel="Sign out"
+            action={logout}
+          />
+        </div>
       </div>
       <Link
         href={defaultHomePath(account.role)}
