@@ -17,14 +17,11 @@ import {
   SheetPanelFooter,
   SheetPanelHeader,
 } from "./list-products-sheet-parts";
-import { generateSku, isSkuTaken } from "./list-products.sku";
 import { ListProductsStepper } from "./list-products-stepper";
 import type { CatalogDraft, CatalogDraftErrors, CatalogPhoto } from "./list-products.types";
 import { useReferencePhotos } from "./use-reference-photos";
 
 type ListProductsCreateWizardProps = {
-  /** SKUs already in the catalog; the API enforces `@unique` on the column. */
-  existingSkus: readonly string[];
   canManageReferenceImages: boolean;
   onCreate: (draft: CatalogDraft, photos: CatalogPhoto[]) => void;
   pending?: boolean;
@@ -32,10 +29,9 @@ type ListProductsCreateWizardProps = {
 
 /**
  * Onboarding wizard for a new SKU: metadata, optional reference photos (for managers),
- * and a review step. Metadata checks match the API (`sku` required and unique).
+ * and a review step.
  */
 export function ListProductsCreateWizard({
-  existingSkus,
   canManageReferenceImages,
   onCreate,
   pending,
@@ -44,7 +40,7 @@ export function ListProductsCreateWizard({
     ? CREATE_STEPS
     : CREATE_STEPS.filter((item) => item.key !== "photos");
   const [stepIndex, setStepIndex] = useState(0);
-  const [draft, setDraft] = useState<CatalogDraft>(() => ({ ...EMPTY_DRAFT, sku: generateSku() }));
+  const [draft, setDraft] = useState<CatalogDraft>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<CatalogDraftErrors>({});
   const { photos, rejections, addFiles, removePhoto, isFull } = useReferencePhotos();
 
@@ -64,11 +60,6 @@ export function ListProductsCreateWizard({
   function validate() {
     const next: CatalogDraftErrors = {};
 
-    if (!draft.sku.trim()) {
-      next.sku = "A product code is required.";
-    } else if (isSkuTaken(draft.sku, existingSkus)) {
-      next.sku = `${draft.sku.trim()} is already in the catalog.`;
-    }
     if (!draft.name.trim()) next.name = "A product name is required.";
     if (!draft.brand.trim()) next.brand = "A brand is required.";
 
@@ -114,12 +105,7 @@ export function ListProductsCreateWizard({
 
       <SheetPanelBody resetKey={step.key}>
         {step.key === "metadata" ? (
-          <CreateMetadataStep
-            draft={draft}
-            errors={errors}
-            onChange={update}
-            onGenerateSku={() => update("sku", generateSku())}
-          />
+          <CreateMetadataStep draft={draft} errors={errors} onChange={update} />
         ) : null}
 
         {step.key === "photos" && canManageReferenceImages ? (

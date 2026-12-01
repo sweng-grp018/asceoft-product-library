@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
@@ -57,13 +58,7 @@ catalogRoutes.get(
   },
 );
 const id = z.uuid();
-const productInput = z.object({
-  sku: z
-    .string()
-    .trim()
-    .min(1)
-    .max(100)
-    .transform((value) => value.toUpperCase()),
+const productInput = z.strictObject({
   name: z.string().trim().min(1).max(200),
   brand: z.string().trim().max(100).optional().nullable(),
   category: z.string().trim().max(100).optional().nullable(),
@@ -414,7 +409,8 @@ catalogRoutes.post("/", authenticate, requirePermission("products:create"), asyn
     res.status(400).json({ error: "Invalid product", details: input.error.flatten() });
     return;
   }
-  const product = await db.product.create({ data: input.data });
+  const sku = `PH-GR-${randomUUID().toUpperCase()}`;
+  const product = await db.product.create({ data: { ...input.data, sku } });
   res.status(201).json({ product });
 });
 
@@ -433,13 +429,8 @@ catalogRoutes.patch("/:id", authenticate, requirePermission("products:edit"), as
     res.status(404).json({ error: "Product not found" });
     return;
   }
-  const { sku, ...details } = input.data;
-  if (sku !== undefined && sku !== exists.sku) {
-    res.status(400).json({ error: "The product code cannot be changed." });
-    return;
-  }
   res.json({
-    product: await db.product.update({ where: { id: productId.data }, data: details }),
+    product: await db.product.update({ where: { id: productId.data }, data: input.data }),
   });
 });
 

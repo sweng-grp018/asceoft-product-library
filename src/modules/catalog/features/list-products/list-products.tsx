@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,6 @@ export function ListProducts({
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [pending, startTransition] = useTransition();
-  const rows = initialRows;
   const visibleRows = initialRows;
   const [editor, setEditor] = useState<CatalogEditor | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CatalogRow | null>(null);
@@ -63,9 +62,6 @@ export function ListProducts({
     setQuery("");
     router.push("/products");
   }, [router]);
-
-  /** Stable identity: the create wizard checks SKU uniqueness against this list. */
-  const existingSkus = useMemo(() => rows.map((row) => row.sku), [rows]);
 
   function updateProduct(id: string, draft: CatalogDraft) {
     if (pending) return;
@@ -186,7 +182,6 @@ export function ListProducts({
       <ListProductsEditorSheet
         pending={pending}
         editor={editor}
-        existingSkus={existingSkus}
         canManageReferenceImages={canManageReferenceImages}
         onClose={closeEditor}
         onUpdate={updateProduct}

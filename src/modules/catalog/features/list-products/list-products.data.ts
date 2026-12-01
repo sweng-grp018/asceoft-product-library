@@ -48,7 +48,6 @@ export const EMPTY_DRAFT: CatalogDraft = {
  * The description cap is deliberately tighter than the API's 5000: the drawer
  * is an identification hint, not a marketing page.
  */
-export const SKU_MAX_LENGTH = 100;
 export const BRAND_MAX_LENGTH = 100;
 export const NAME_MAX_LENGTH = 200;
 export const CATEGORY_MAX_LENGTH = 100;
