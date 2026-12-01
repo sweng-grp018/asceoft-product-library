@@ -11,13 +11,24 @@ async function mockCameraStream(page: import("@playwright/test").Page, mode: "li
         canvas.width = 640;
         canvas.height = 480;
         const ctx = canvas.getContext("2d");
-        if (ctx) {
+        const drawFrame = () => {
+          if (!ctx) return;
           ctx.fillStyle = "#4542bd";
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.fillStyle = "#ffffff";
           ctx.fillRect(160, 120, 320, 240);
+        };
+        drawFrame();
+        const stream = canvas.captureStream(15);
+        const timer = window.setInterval(drawFrame, 100);
+        for (const track of stream.getTracks()) {
+          const stop = track.stop.bind(track);
+          track.stop = () => {
+            window.clearInterval(timer);
+            stop();
+          };
         }
-        return canvas.captureStream(15);
+        return stream;
       },
     };
     Object.defineProperty(navigator, "mediaDevices", {
@@ -25,6 +36,11 @@ async function mockCameraStream(page: import("@playwright/test").Page, mode: "li
       value: mediaDevices,
     });
   }, mode);
+}
+
+async function captureLiveFrame(dialog: import("@playwright/test").Locator) {
+  await expect(dialog.getByLabel("Live camera preview")).toHaveJSProperty("videoWidth", 640);
+  await dialog.getByRole("button", { name: "Capture photo", exact: true }).click();
 }
 
 test.describe("phone camera capture", () => {
@@ -42,13 +58,13 @@ test.describe("phone camera capture", () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel("Live camera preview")).toBeVisible();
 
-    await dialog.getByRole("button", { name: "Capture photo", exact: true }).click();
+    await captureLiveFrame(dialog);
     await expect(dialog.getByRole("img", { name: "Captured photo preview" })).toBeVisible();
 
     await dialog.getByRole("button", { name: "Retake", exact: true }).click();
     await expect(dialog.getByLabel("Live camera preview")).toBeVisible();
 
-    await dialog.getByRole("button", { name: "Capture photo", exact: true }).click();
+    await captureLiveFrame(dialog);
     await dialog.getByRole("button", { name: "Use photo", exact: true }).click();
     await expect(dialog).toHaveCount(0);
 
@@ -68,7 +84,7 @@ test.describe("phone camera capture", () => {
     const dialog = page.getByRole("dialog", { name: "Take a shelf photo", exact: true });
     await expect(dialog).toBeVisible();
 
-    await dialog.getByRole("button", { name: "Capture photo", exact: true }).click();
+    await captureLiveFrame(dialog);
     const put = page.waitForResponse(
       (r) => r.request().method() === "PUT" && r.url().includes("/shelf/"),
     );
@@ -94,7 +110,7 @@ test.describe("phone camera capture", () => {
     const dialog = page.getByRole("dialog", { name: "Take a shelf photo", exact: true });
     await expect(dialog).toBeVisible();
 
-    await dialog.getByRole("button", { name: "Capture photo", exact: true }).click();
+    await captureLiveFrame(dialog);
     const put = page.waitForResponse(
       (r) => r.request().method() === "PUT" && r.url().includes("/shelf/"),
     );
@@ -127,6 +143,8 @@ test.describe("phone camera capture", () => {
     await expect(
       dialog.getByRole("button", { name: "Open device camera", exact: true }),
     ).toBeVisible();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
 
     const nativeInput = page.locator('input[type="file"][capture="environment"]');
     await nativeInput.setInputFiles(uniquePhoto(key));
@@ -157,7 +175,7 @@ test.describe("admin product reference camera capture", () => {
       exact: true,
     });
     await expect(cameraDialog).toBeVisible();
-    await cameraDialog.getByRole("button", { name: "Capture photo", exact: true }).click();
+    await captureLiveFrame(cameraDialog);
     await cameraDialog.getByRole("button", { name: "Add photo", exact: true }).click();
     await expect(cameraDialog).toHaveCount(0);
 
@@ -193,7 +211,7 @@ test.describe("admin product reference camera capture", () => {
       exact: true,
     });
     await expect(cameraDialog).toBeVisible();
-    await cameraDialog.getByRole("button", { name: "Capture photo", exact: true }).click();
+    await captureLiveFrame(cameraDialog);
     const put = page.waitForResponse(
       (r) => r.request().method() === "PUT" && r.url().includes(`/reference/${product.id}/`),
     );
