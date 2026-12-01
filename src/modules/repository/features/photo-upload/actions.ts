@@ -53,7 +53,6 @@ export async function finishPhoto(
     "/products",
     "/dashboard",
     "/repository",
-    "/detection",
     ...(productId ? [`/products/${productId}`] : []),
   ])
     revalidatePath(path);
@@ -62,11 +61,10 @@ export async function finishPhoto(
 export async function deleteShelfPhoto(imageId: string): Promise<ActionResult> {
   try {
     if (!can((await auth())?.user.role, "repository:delete")) {
-      return { error: "Only store managers can delete shelf photos." };
+      return { error: "Only workspace admins can delete shelf photos." };
     }
     await api(`/repository/${z.uuid().parse(imageId)}`, { method: "DELETE" });
     revalidatePath("/repository");
-    revalidatePath("/detection");
     return {};
   } catch (error) {
     return actionError(error);

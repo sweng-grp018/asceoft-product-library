@@ -17,7 +17,7 @@ export async function correctMatch(
   data: FormData,
 ): Promise<ActionResult> {
   try {
-    await requireShelfPermission("matches:correct", "Only store managers can correct matches");
+    await requireShelfPermission("matches:correct", "Only workspace admins can correct matches");
     const input = String(data.get("productId") ?? "");
     const productId = input ? z.uuid().parse(input) : null;
     await api(

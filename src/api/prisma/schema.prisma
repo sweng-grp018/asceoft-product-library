@@ -32,18 +32,19 @@ model User {
 }
 
 model Product {
-  id           String           @id @default(uuid())
-  sku          String           @unique
-  name         String
-  brand        String?
-  category     String?
-  description  String?
-  indexStatus  IndexStatus      @default(PENDING)
-  indexError   String?
-  createdAt    DateTime         @default(now())
-  updatedAt    DateTime         @updatedAt
-  images       ReferenceImage[]
-  matches      DetectionMatch[]
+  id              String           @id @default(uuid())
+  sku             String           @unique
+  name            String
+  brand           String?
+  category        String?
+  description     String?
+  catalogImageKey String?
+  indexStatus     IndexStatus      @default(PENDING)
+  indexError      String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  images          ReferenceImage[]
+  matches         DetectionMatch[]
 
   @@index([name])
   @@index([brand])
@@ -59,6 +60,7 @@ model ReferenceImage {
   embeddingModel String?
   searchEmbedding Unsupported("vector(512)")? @default(dbgenerated())
   isPrimary      Boolean   @default(false)
+  archivedAt     DateTime? @db.Timestamptz(3)
   createdAt      DateTime  @default(now())
 
   @@index([productId])

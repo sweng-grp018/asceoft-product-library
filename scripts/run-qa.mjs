@@ -9,7 +9,8 @@ const testArgs = ["test", "--config=playwright.assigned.config.mts", ...args];
 const env = {
   ...process.env,
   API_INTERNAL_URL: "http://localhost:4000",
-  DATABASE_URL: "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa",
+  DATABASE_URL:
+    process.env.QA_DATABASE_URL ?? "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa",
   QA_PHASE: "discovery",
 };
 

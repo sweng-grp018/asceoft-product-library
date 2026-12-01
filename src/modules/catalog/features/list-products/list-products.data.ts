@@ -1,4 +1,4 @@
-import SYNTHETIC_GROCERY_PRODUCTS from "../../grocery-products.json";
+import groceryProducts from "../../grocery-products.json";
 import type { CatalogDraft, IndexStatus } from "./list-products.types";
 
 /**
@@ -76,10 +76,10 @@ export const SUGGESTED_ANGLES = ["Front view", "Side view", "Pack label", "Packa
  * Suggestions for the brand and category comboboxes, seeded from the fixtures
  * so a new SKU reuses an existing spelling instead of splitting the catalogue.
  */
-export const BRAND_SUGGESTIONS = Array.from(
-  new Set(SYNTHETIC_GROCERY_PRODUCTS.map((row) => row.brand)),
-).sort((a, b) => a.localeCompare(b));
+export const BRAND_SUGGESTIONS = Array.from(new Set(groceryProducts.map((row) => row.brand))).sort(
+  (a, b) => a.localeCompare(b),
+);
 
 export const CATEGORY_SUGGESTIONS = Array.from(
-  new Set(SYNTHETIC_GROCERY_PRODUCTS.map((row) => row.category)),
+  new Set(groceryProducts.map((row) => row.category)),
 ).sort((a, b) => a.localeCompare(b));

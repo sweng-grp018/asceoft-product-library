@@ -23,6 +23,7 @@ export async function findImageMatches(embeddings: number[][], limit: number) {
       FROM "ReferenceImage" r
       JOIN "Product" p ON p.id = r."productId"
       WHERE p."indexStatus" = 'INDEXED'
+        AND r."archivedAt" IS NULL
         AND r."embeddingModel" = ${EMBEDDING_MODEL}
         AND vector_norm(r."searchEmbedding") > 0
       GROUP BY p.id

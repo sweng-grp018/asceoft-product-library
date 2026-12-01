@@ -183,7 +183,7 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
         <CardHeader>
           <CardTitle>Search by image</CardTitle>
           <CardDescription>
-            Upload a photo or take one with your camera to find matching grocery products.
+            Upload a photo or take one with your camera to find matching products.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">

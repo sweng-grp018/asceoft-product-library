@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { categoryIcon } from "./list-products.icons";
+import { ListProductsThumbnail } from "./list-products-thumbnail";
 import type { CatalogRow } from "./list-products.types";
 import { EmptyCatalogState } from "./list-products-empty-state";
 import { StatusPill } from "./status-pill";
@@ -46,7 +46,7 @@ export function ListProductsTable({
   return (
     <Table className="table-fixed">
       <TableCaption className="sr-only">
-        Grocery products with product code, brand and photo status.
+        Products with product code, brand and photo status.
       </TableCaption>
 
       <TableHeader>
@@ -105,8 +105,6 @@ function CatalogRowItem({
   onEdit: (row: CatalogRow) => void;
   onDelete: (row: CatalogRow) => void;
 }) {
-  const Icon = categoryIcon(row.category);
-
   return (
     <TableRow className="h-16 border-line-subtle hover:bg-page">
       <TableCell className="px-4 font-mono text-[13px] font-semibold tracking-[0.02em] text-brand tabular-nums xl:px-6">
@@ -115,9 +113,7 @@ function CatalogRowItem({
 
       <TableCell className="px-4 whitespace-normal xl:px-6">
         <div className="flex items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
-            <Icon aria-hidden className="size-[18px]" strokeWidth={1.9} />
-          </span>
+          <ListProductsThumbnail imageUrl={row.imageUrl} category={row.category} />
           <div className="min-w-0">
             <Link
               href={`/products/${row.id}`}

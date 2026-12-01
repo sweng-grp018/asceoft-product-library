@@ -1,128 +1,163 @@
 [
   {
     "sku": "PH-GR-0001",
-    "name": "Jasmine Rice 5 kg",
-    "brand": "Sunrise Mill",
+    "name": "Doña Maria Jasponica White Rice 5 kg",
+    "brand": "Doña Maria",
     "category": "Rice & grains",
-    "description": "White jasmine rice in a resealable 5 kg bag. Look for the green rice-field label and the large weight mark."
+    "description": "Fragrant white rice that cooks to a soft texture."
   },
   {
     "sku": "PH-GR-0002",
-    "name": "Sardines in Tomato Sauce 155 g",
-    "brand": "Harbor Basket",
+    "name": "555 Sardines in Tomato Sauce 155 g",
+    "brand": "555",
     "category": "Canned food",
-    "description": "Sardines in tomato sauce in a small red can with an easy-open lid. Sold as a single 155 g can."
+    "description": "Canned sardines in tomato sauce, ready to serve or add to rice dishes."
   },
   {
     "sku": "PH-GR-0003",
-    "name": "Corned Beef 150 g",
-    "brand": "Fiesta Table",
+    "name": "Argentina Corned Beef 150 g",
+    "brand": "Argentina",
     "category": "Canned food",
-    "description": "Canned corned beef for breakfast meals. The blue label has a white serving bowl and a 150 g weight mark."
+    "description": "Canned corned beef for sautéing, breakfast plates, and sandwiches."
   },
   {
     "sku": "PH-GR-0004",
-    "name": "Banana Ketchup 320 g",
-    "brand": "Isla Pantry",
+    "name": "UFC Tamis Anghang Banana Catsup Regular 320 g",
+    "brand": "UFC",
     "category": "Sauces & seasonings",
-    "description": "Sweet banana ketchup in a clear squeeze bottle with a red cap. The yellow label shows a banana and the 320 g size."
+    "description": "Sweet and mildly spicy banana catsup for dipping or cooking."
   },
   {
     "sku": "PH-GR-0005",
-    "name": "Soy Sauce 350 mL",
-    "brand": "Isla Pantry",
+    "name": "Silver Swan Soy Sauce 385 mL",
+    "brand": "Silver Swan",
     "category": "Sauces & seasonings",
-    "description": "Soy sauce for everyday cooking in a 350 mL bottle. Look for the dark label and yellow cap."
+    "description": "Savory soy sauce for seasoning, marinades, and dipping."
   },
   {
     "sku": "PH-GR-0006",
-    "name": "Cane Vinegar 350 mL",
-    "brand": "Isla Pantry",
+    "name": "Datu Puti White Vinegar 385 mL",
+    "brand": "Datu Puti",
     "category": "Sauces & seasonings",
-    "description": "Clear cane vinegar in a 350 mL bottle with a white cap and a green label. Keep separate from the matching soy sauce bottle."
+    "description": "Clear vinegar with a sharp acidity for adobo, pickling, and dipping sauces."
   },
   {
     "sku": "PH-GR-0007",
-    "name": "Instant Stir-Fry Noodles 60 g",
-    "brand": "Quick Bowl",
+    "name": "Lucky Me! Pancit Canton Original 60 g",
+    "brand": "Lucky Me!",
     "category": "Noodles & pasta",
-    "description": "Single pack of instant stir-fry noodles with seasoning sachets. The orange wrapper shows a prepared noodle bowl."
+    "description": "Instant stir-fry noodles with a savory original seasoning."
   },
   {
     "sku": "PH-GR-0008",
-    "name": "Chicken Noodle Soup 55 g",
-    "brand": "Quick Bowl",
+    "name": "Lucky Me! Instant Mami Chicken na Chicken 55 g",
+    "brand": "Lucky Me!",
     "category": "Noodles & pasta",
-    "description": "Instant chicken-flavored noodle soup in a yellow 55 g wrapper. Sold as one packet."
+    "description": "Instant wheat noodles with chicken-flavored soup seasoning."
   },
   {
     "sku": "PH-GR-0009",
-    "name": "Coconut Milk 400 mL",
-    "brand": "Coco Grove",
+    "name": "Coco Mama Fresh Gata 200 mL",
+    "brand": "Coco Mama",
     "category": "Cooking essentials",
-    "description": "Coconut milk for stews and desserts in a 400 mL can. The white label has a green coconut illustration."
+    "description": "Coconut cream in a pouch for curries, ginataan, and desserts."
   },
   {
     "sku": "PH-GR-0010",
-    "name": "Evaporated Milk 370 mL",
-    "brand": "Morning Meadow",
+    "name": "Alaska Evaporada 360 mL",
+    "brand": "Alaska",
     "category": "Milk & dairy",
-    "description": "Evaporated milk in a tall 370 mL can with a cream-and-blue label. Check the size to distinguish it from condensed milk."
+    "description": "Evaporated liquid creamer for soups, sauces, and desserts."
   },
   {
     "sku": "PH-GR-0011",
-    "name": "Sweetened Condensed Milk 300 mL",
-    "brand": "Morning Meadow",
+    "name": "Angel Condensada 380 g",
+    "brand": "Angel",
     "category": "Milk & dairy",
-    "description": "Sweetened condensed milk for drinks and desserts. The short 300 mL can has a cream-and-gold label."
+    "description": "Sweetened condensed creamer for desserts and drinks."
   },
   {
     "sku": "PH-GR-0012",
-    "name": "3-in-1 Coffee 27 g",
-    "brand": "Daily Cup",
+    "name": "Great Taste White Coffee Mix 30 g",
+    "brand": "Great Taste",
     "category": "Coffee & drinks",
-    "description": "Single coffee sachet with milk and sugar. The brown wrapper has a white cup and a 27 g size mark."
+    "description": "Single-serve instant coffee mix with creamer and sugar."
   },
   {
     "sku": "PH-GR-0013",
-    "name": "Chocolate Malt Drink 22 g",
-    "brand": "Daily Cup",
-    "category": "Coffee & drinks",
-    "description": "Chocolate malt drink powder in a green 22 g sachet. Sold individually for small grocery shelves."
+    "name": "Magnolia Chocolait 250 mL",
+    "brand": "Magnolia",
+    "category": "Milk & dairy",
+    "description": "Ready-to-drink chocolate milk in a 250 mL carton."
   },
   {
     "sku": "PH-GR-0014",
-    "name": "Potato Chips 85 g",
-    "brand": "Crisp Corner",
+    "name": "Jack 'n Jill Piattos Cheese 85 g",
+    "brand": "Jack 'n Jill",
     "category": "Snacks & biscuits",
-    "description": "Original-flavor potato chips in a purple 85 g bag. The front shows thin golden chips and a large round brand mark."
+    "description": "Hexagonal potato crisps with a savory cheese seasoning."
   },
   {
     "sku": "PH-GR-0015",
-    "name": "Rice Crackers 60 g",
-    "brand": "Crisp Corner",
+    "name": "Oishi Bread Pan Buttered Toast 42 g",
+    "brand": "Oishi",
     "category": "Snacks & biscuits",
-    "description": "Light rice crackers in a red 60 g bag. Look for the rice-grain illustration and the clearly printed pack size."
+    "description": "Crisp toasted bread bites with a buttered toast flavor."
   },
   {
     "sku": "PH-GR-0016",
-    "name": "White Sugar 1 kg",
-    "brand": "Sunrise Mill",
+    "name": "Victoria Refined Sugar 1 kg",
+    "brand": "Victoria",
     "category": "Cooking essentials",
-    "description": "White sugar in a clear 1 kg pouch with a blue seal. The front label includes the product name and weight."
+    "description": "Refined white granulated sugar for drinks, cooking, and baking."
   },
   {
     "sku": "PH-GR-0017",
-    "name": "Laundry Powder 500 g",
-    "brand": "Everyday Home",
+    "name": "Champion Supra Power Kalamansi Citrus Fresh Detergent Powder 400 g",
+    "brand": "Champion",
     "category": "Household care",
-    "description": "Laundry powder in a blue 500 g pouch with a white shirt illustration. Keep on the household goods shelf."
+    "description": "Powdered laundry detergent with a calamansi citrus scent."
   },
   {
     "sku": "PH-GR-0018",
-    "name": "Dishwashing Liquid 250 mL",
-    "brand": "Everyday Home",
+    "name": "Smart Anti-Bacterial Dishwashing Liquid Lemon 250 mL",
+    "brand": "Smart",
     "category": "Household care",
-    "description": "Lemon-scented dishwashing liquid in a clear 250 mL bottle with a green cap. The label shows a plate and a lemon."
+    "description": "Lemon-scented dishwashing liquid in a 250 mL refill pouch."
+  },
+  {
+    "sku": "PH-GR-12129",
+    "name": "Cleene Ethyl Alcohol 70% Spray 350 mL",
+    "brand": "Cleene",
+    "category": "Household care",
+    "description": "70% ethyl alcohol solution in a 350 mL trigger-spray bottle."
+  },
+  {
+    "sku": "PH-GR-20069",
+    "name": "Dizon Farms Banana Lacatan (per kg)",
+    "brand": "Dizon Farms",
+    "category": "Fresh produce",
+    "description": "Fresh Lacatan bananas sold by weight."
+  },
+  {
+    "sku": "PH-GR-22034",
+    "name": "Coca-Cola Zero Sugar Can 320 mL",
+    "brand": "Coca-Cola",
+    "category": "Soft drinks",
+    "description": "Sugar-free carbonated cola in a 320 mL can."
+  },
+  {
+    "sku": "PH-GR-61945",
+    "name": "Coca-Cola Original Taste Can 320 mL",
+    "brand": "Coca-Cola",
+    "category": "Soft drinks",
+    "description": "Original Taste carbonated cola in a 320 mL can."
+  },
+  {
+    "sku": "PH-GR-84347",
+    "name": "Century Tuna Flakes in Oil 155 g",
+    "brand": "Century Tuna",
+    "category": "Canned food",
+    "description": "Canned tuna flakes packed in vegetable oil."
   }
 ]

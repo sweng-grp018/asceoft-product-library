@@ -328,7 +328,7 @@ export function CreateReviewStep({
           </ReviewRow>
           <ReviewRow label="Product name">{draft.name || "—"}</ReviewRow>
           <ReviewRow label="Brand">{draft.brand || "—"}</ReviewRow>
-          <ReviewRow label="Category">{draft.category || "Other groceries"}</ReviewRow>
+          <ReviewRow label="Category">{draft.category || "Uncategorized"}</ReviewRow>
           <ReviewRow label="Description">
             <span className="line-clamp-2">{draft.description || "—"}</span>
           </ReviewRow>
@@ -372,8 +372,8 @@ export function CreateReviewStep({
             title="Photo search needs prepared photos"
             body={
               canManageReferenceImages
-                ? "When photo search is connected, your store manager can prepare these photos for matching."
-                : "A store manager can add reference photos and prepare this product for photo search."
+                ? "When photo search is connected, a workspace admin can prepare these photos for matching."
+                : "A workspace admin can add reference photos and prepare this product for photo search."
             }
           />
         </ol>

@@ -1,9 +1,22 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { FactoryIcon, QrCodeIcon } from "lucide-react";
+import { ChevronDownIcon, FactoryIcon, QrCodeIcon } from "lucide-react";
 import { cn } from "cn";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 import type { CatalogDraft } from "./list-products.types";
 import {
@@ -84,7 +97,7 @@ export function BrandField({ idPrefix, value, onChange, error, required }: Field
           autoComplete="off"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Isla Pantry"
+          placeholder="UFC"
           required={required}
           {...errorProps(id, error)}
           className={cn(sheetFieldClass, "pl-10")}
@@ -120,27 +133,37 @@ export function NameField({ idPrefix, value, onChange, error, required }: FieldP
 
 export function CategoryField({ idPrefix, value, onChange }: FieldProps) {
   const id = `${idPrefix}-category`;
-  const listId = `${idPrefix}-category-options`;
 
   return (
     <Field label="Category" htmlFor={id}>
-      <>
-        <Input
+      <InputGroup className="h-11 border-line bg-card">
+        <InputGroupInput
           id={id}
-          list={listId}
           maxLength={CATEGORY_MAX_LENGTH}
           autoComplete="off"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Canned goods"
-          className={sheetFieldClass}
         />
-        <datalist id={listId}>
-          {CATEGORY_SUGGESTIONS.map((category) => (
-            <option key={category} value={category} />
-          ))}
-        </datalist>
-      </>
+        <InputGroupAddon align="inline-end">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <InputGroupButton size="icon-sm" aria-label="Choose a category">
+                <ChevronDownIcon aria-hidden />
+              </InputGroupButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto min-w-44">
+              <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+                {CATEGORY_SUGGESTIONS.map((category) => (
+                  <DropdownMenuRadioItem key={category} value={category}>
+                    {category}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </InputGroupAddon>
+      </InputGroup>
     </Field>
   );
 }

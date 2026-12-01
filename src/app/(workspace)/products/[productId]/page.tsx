@@ -5,15 +5,20 @@ import { currentAccount } from "@/modules/auth/server/viewer";
 import { can } from "@/modules/auth/server/permissions";
 import { ProductDetailsView } from "@/modules/catalog/components/product-details";
 import { PageLoading } from "@/components/layout/page-loading";
-async function Details({ params }: { params: Promise<{ productId: string }> }) {
-  const { productId } = await params;
+type Props = {
+  params: Promise<{ productId: string }>;
+  searchParams: Promise<{ from?: string }>;
+};
+
+async function Details({ params, searchParams }: Props) {
+  const [{ productId }, { from }] = await Promise.all([params, searchParams]);
   try {
     const [result, account, photoResult] = await Promise.all([
-      api<{ product: Product; serverInferenceEnabled: boolean }>(
-        `/products/${encodeURIComponent(productId)}`,
-        {},
-        false,
-      ),
+      api<{
+        product: Product;
+        catalogImageUrl: string | null;
+        serverInferenceEnabled: boolean;
+      }>(`/products/${encodeURIComponent(productId)}`, {}, false),
       currentAccount(),
       api<{ images: { id: string; url: string }[] }>(
         `/products/${encodeURIComponent(productId)}/images`,
@@ -23,6 +28,8 @@ async function Details({ params }: { params: Promise<{ productId: string }> }) {
       <ProductDetailsView
         product={result.product}
         photos={photoResult.images}
+        catalogImageUrl={result.catalogImageUrl}
+        fromPhotos={from === "photos"}
         canEdit={can(account?.role, "products:edit")}
         canManageReferenceImages={can(account?.role, "reference-images:manage")}
         canPrepare={result.serverInferenceEnabled && can(account?.role, "indexing:run")}
@@ -34,7 +41,7 @@ async function Details({ params }: { params: Promise<{ productId: string }> }) {
     throw error;
   }
 }
-export default function ProductDetails(props: { params: Promise<{ productId: string }> }) {
+export default function ProductDetails(props: Props) {
   return (
     <Suspense fallback={<PageLoading />}>
       <Details {...props} />

@@ -11,23 +11,31 @@ import { ProductInformationCard } from "./product-information-card";
 export function ProductDetailsView({
   product,
   photos = [],
+  catalogImageUrl,
   canEdit = false,
   canManageReferenceImages = false,
   canPrepare = false,
   publicView = false,
   fromImageSearch = false,
+  fromPhotos = false,
 }: {
   product: Product;
   photos?: { id: string; url: string | null }[];
+  catalogImageUrl?: string | null;
   canEdit?: boolean;
   canManageReferenceImages?: boolean;
   canPrepare?: boolean;
   publicView?: boolean;
   fromImageSearch?: boolean;
+  fromPhotos?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <ProductDetailsBackLink publicView={publicView} fromImageSearch={fromImageSearch} />
+      <ProductDetailsBackLink
+        publicView={publicView}
+        fromImageSearch={fromImageSearch}
+        fromPhotos={fromPhotos}
+      />
       {publicView && (
         <PageHeading
           title={product.name}
@@ -39,7 +47,7 @@ export function ProductDetailsView({
           <Card className="border-line">
             <CardHeader>
               <CardTitle>Product details</CardTitle>
-              <CardDescription>{product.category || "Other groceries"}</CardDescription>
+              <CardDescription>{product.category || "Uncategorized"}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
               <p className="text-sm leading-relaxed text-ink-muted">
@@ -48,7 +56,7 @@ export function ProductDetailsView({
               <dl className="grid grid-cols-2 gap-5 text-sm">
                 <div>
                   <dt className="text-xs text-ink-muted">Product code</dt>
-                  <dd className="mt-1 font-mono text-brand-ink">{product.sku}</dd>
+                  <dd className="mt-1 font-mono break-all text-brand-ink">{product.sku}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-ink-muted">Brand</dt>
@@ -60,6 +68,21 @@ export function ProductDetailsView({
         ) : (
           <ProductInformationCard product={product} canEdit={canEdit} />
         )}
+        {!publicView && catalogImageUrl ? (
+          <Card role="region" aria-label="Catalog photo" className="border-line">
+            <CardHeader>
+              <CardTitle>Catalog photo</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="max-w-sm">
+                <ProductPhotoGallery
+                  photos={[{ id: product.id, url: catalogImageUrl }]}
+                  productName={product.name}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
         <Card role="region" aria-label="Product photos" className="border-line">
           <CardHeader>
             <CardTitle>Product photos</CardTitle>
