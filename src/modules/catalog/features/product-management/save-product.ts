@@ -6,6 +6,24 @@ import { auth } from "@/modules/auth/server/session";
 import { can } from "@/modules/auth/permissions";
 import { actionError } from "@/lib/action-result";
 
+export type ProductCodePreview = { code: string; token: string };
+
+export async function previewCatalogProductCode(): Promise<{
+  preview?: ProductCodePreview;
+  error?: string;
+}> {
+  const session = await auth();
+  if (!can(session?.user.role, "products:create")) {
+    return { error: "Staff access is required to add products." };
+  }
+  try {
+    const preview = await api<ProductCodePreview>("/products/code-preview", { method: "POST" });
+    return { preview };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
 const input = z.object({
   name: z.string().trim().min(1).max(200),
   brand: z.string().trim().max(100),
@@ -15,6 +33,7 @@ const input = z.object({
 export async function saveCatalogProduct(
   raw: unknown,
   productId?: string,
+  codeToken?: string,
 ): Promise<{ product?: Product; error?: string }> {
   const session = await auth();
   const required = productId ? "products:edit" : "products:create";
@@ -31,7 +50,7 @@ export async function saveCatalogProduct(
     const path = productId ? `/products/${z.uuid().parse(productId)}` : "/products";
     const result = await api<{ product: Product }>(path, {
       method: productId ? "PATCH" : "POST",
-      data: parsed.data,
+      data: productId ? parsed.data : { ...parsed.data, codeToken },
     });
     for (const route of [
       "/products",

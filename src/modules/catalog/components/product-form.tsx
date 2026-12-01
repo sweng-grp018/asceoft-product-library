@@ -10,17 +10,32 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { saveCatalogProduct } from "../features/product-management/save-product";
+import {
+  saveCatalogProduct,
+  type ProductCodePreview,
+} from "../features/product-management/save-product";
 
-export function ProductForm({ title, product }: { title: string; product?: Product }) {
+export function ProductForm({
+  title,
+  product,
+  codePreview,
+  codeError,
+}: {
+  title: string;
+  product?: Product;
+  codePreview?: ProductCodePreview;
+  codeError?: string;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState("");
+  const [error, setError] = useState(codeError ?? "");
+  const canSave = Boolean(product || codePreview);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canSave) return;
     const data = Object.fromEntries(new FormData(event.currentTarget));
     startTransition(async () => {
-      const result = await saveCatalogProduct(data, product?.id);
+      const result = await saveCatalogProduct(data, product?.id, codePreview?.token);
       if (!result.product) {
         setError(result.error ?? "We could not save this product.");
         return;
@@ -70,10 +85,12 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
                       readOnly={key === "sku"}
                       required={key === "name"}
                       maxLength={key === "name" ? 200 : 100}
-                      defaultValue={product?.[key] ?? ""}
+                      defaultValue={
+                        key === "sku" ? (product?.sku ?? codePreview?.code) : (product?.[key] ?? "")
+                      }
                       placeholder={
                         {
-                          sku: "Assigned when saved",
+                          sku: undefined,
                           name: "Jasmine Rice 5 kg",
                           brand: "Jolly",
                           category: "Rice & grains",
@@ -99,7 +116,7 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
                 <Button asChild variant="outline" size="xl">
                   <Link href="/products">Cancel</Link>
                 </Button>
-                <Button type="submit" variant="brand" size="xl" disabled={pending}>
+                <Button type="submit" variant="brand" size="xl" disabled={pending || !canSave}>
                   {pending ? (
                     <LoaderCircle className="animate-spin" data-icon="inline-start" />
                   ) : (

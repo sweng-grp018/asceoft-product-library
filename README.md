@@ -178,6 +178,7 @@ Express provides JSON endpoints, with Zod validation and role checks at the back
 | GET          | `/products/photos`                     | Staff/admin; paginated photo previews       |
 | GET          | `/products/image-search/status`        | Public                                      |
 | POST         | `/products/image-search`               | Signed-in; transient product-photo matching |
+| POST         | `/products/code-preview`               | Staff/admin; signs a product code preview   |
 | POST         | `/products`                            | Staff/admin                                 |
 | PATCH/DELETE | `/products/:id`                        | Admin                                       |
 | POST         | `/products/:id/images`                 | Admin; returns a presigned S3 PUT URL       |

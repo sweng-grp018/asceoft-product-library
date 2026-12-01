@@ -16,10 +16,15 @@ for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
       );
       await expect(page.getByLabel("Brand")).toHaveAttribute("placeholder", "Jolly");
       await expect(page.getByLabel("Category")).toHaveAttribute("placeholder", "Rice & grains");
+      const code = page.getByLabel("Product code");
+      await expect(code).toHaveAttribute("readonly", "");
+      await expect(code).toHaveValue(/^PH-GR-/);
+      const preview = await code.inputValue();
       await page.getByLabel(/Product name/).fill(key);
       await page.getByRole("button", { name: "Save product" }).click();
       await expect.poll(() => db.product.count({ where: { name: key } })).toBe(1);
       await expect(page.getByRole("heading", { name: key, exact: true })).toBeVisible();
+      expect((await db.product.findFirstOrThrow({ where: { name: key } })).sku).toBe(preview);
     });
     test("only Admin may edit the product", async ({ page, account, key, db }) => {
       const product = await db.product.create({ data: { sku: key, name: key } });
@@ -66,7 +71,10 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       const trigger = form.getByRole("button", { name: "Choose a category", exact: true });
       const menu = page.getByRole("menu", { name: "Choose a category", exact: true });
 
-      await expect(form.getByLabel("Product code")).toHaveAttribute("readonly", "");
+      const code = form.getByLabel("Product code");
+      await expect(code).toHaveAttribute("readonly", "");
+      await expect(code).toHaveValue(/^PH-GR-/);
+      const preview = await code.inputValue();
       await expect(form.getByRole("button", { name: "Generate new code" })).toHaveCount(0);
       await form.getByLabel(/Product name/).fill(key);
       await form.getByLabel(/Brand/).fill("Test groceries");
@@ -86,13 +94,13 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       if (role === "ADMIN") {
         await form.getByRole("button", { name: "Continue", exact: true }).click();
       }
-      await expect(form.getByText("Assigned when saved", { exact: true })).toBeVisible();
+      await expect(form.getByText(preview, { exact: true })).toBeVisible();
       await expect(form.getByText("Milk & dairy", { exact: true })).toBeVisible();
       await form.getByRole("button", { name: "Create product", exact: true }).click();
       await expect
         .poll(async () => (await db.product.findFirst({ where: { name: key } }))?.category)
         .toBe("Milk & dairy");
-      expect((await db.product.findFirstOrThrow({ where: { name: key } })).sku).toMatch(/^PH-GR-/);
+      expect((await db.product.findFirstOrThrow({ where: { name: key } })).sku).toBe(preview);
     });
   });
 }
@@ -109,10 +117,21 @@ test("the products API assigns the product code and rejects client-supplied code
   expect(supplied.status()).toBe(400);
   expect(await db.product.count({ where: { name: key } })).toBe(0);
 
-  const created = await page.request.post(url, { headers, data: { name: key } });
+  const previewResponse = await page.request.post(url + "/code-preview", { headers });
+  expect(previewResponse.status()).toBe(200);
+  const { code, token } = await previewResponse.json();
+
+  const invalid = await page.request.post(url, {
+    headers,
+    data: { name: key, codeToken: token + "!" },
+  });
+  expect(invalid.status()).toBe(400);
+  expect(await db.product.count({ where: { name: key } })).toBe(0);
+
+  const created = await page.request.post(url, { headers, data: { name: key, codeToken: token } });
   expect(created.status()).toBe(201);
   const { product } = await created.json();
-  expect(product.sku).toMatch(/^PH-GR-/);
+  expect(product.sku).toBe(code);
 
   const changed = await page.request.patch(url + "/" + product.id, {
     headers,

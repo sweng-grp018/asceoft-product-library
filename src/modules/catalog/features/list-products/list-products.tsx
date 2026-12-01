@@ -13,7 +13,11 @@ import { ListProductsPagination } from "./list-products-pagination";
 import { ListProductsTable } from "./list-products-table";
 import { ListProductsToolbar } from "./list-products-toolbar";
 import type { CatalogDraft, CatalogEditor, CatalogRow } from "./list-products.types";
-import { saveCatalogProduct, removeCatalogProduct } from "../product-management/save-product";
+import {
+  previewCatalogProductCode,
+  saveCatalogProduct,
+  removeCatalogProduct,
+} from "../product-management/save-product";
 import { uploadPhoto } from "@/modules/repository/features/photo-upload/upload-photo";
 import type { CatalogPhoto } from "./list-products.types";
 
@@ -46,8 +50,20 @@ export function ListProducts({
   const sessionRef = useRef(0);
 
   function openCreate() {
-    sessionRef.current += 1;
-    setEditor({ mode: "create", row: null, session: sessionRef.current });
+    if (pending) return;
+    const session = ++sessionRef.current;
+    startTransition(async () => {
+      const { preview, error } = await previewCatalogProductCode();
+      if (session !== sessionRef.current) return;
+      if (!preview) {
+        setToast({
+          message: error ?? "We could not generate a product code. Try again.",
+          tone: "danger",
+        });
+        return;
+      }
+      setEditor({ mode: "create", row: null, session, codePreview: preview });
+    });
   }
 
   function openEdit(row: CatalogRow) {
@@ -77,9 +93,10 @@ export function ListProducts({
     });
   }
   function createProduct(draft: CatalogDraft, photos: CatalogPhoto[]) {
-    if (pending) return;
+    if (pending || editor?.mode !== "create") return;
+    const { token } = editor.codePreview;
     startTransition(async () => {
-      const result = await saveCatalogProduct(draft);
+      const result = await saveCatalogProduct(draft, undefined, token);
       if (!result.product) {
         setToast({ message: result.error ?? "We could not save this product.", tone: "danger" });
         return;
@@ -127,7 +144,7 @@ export function ListProducts({
         description="Find and manage products in your library."
         action={
           canCreate && (
-            <Button type="button" variant="brand" size="xl" onClick={openCreate}>
+            <Button type="button" variant="brand" size="xl" onClick={openCreate} disabled={pending}>
               <PlusIcon data-icon="inline-start" />
               Add product
             </Button>

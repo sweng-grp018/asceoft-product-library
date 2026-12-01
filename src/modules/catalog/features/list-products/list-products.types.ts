@@ -1,3 +1,5 @@
+import type { ProductCodePreview } from "../product-management/save-product";
+
 export type IndexStatus = "INDEXED" | "PROCESSING" | "PENDING" | "FAILED";
 
 /**
@@ -21,7 +23,7 @@ export type CatalogRow = {
 export type CatalogDraft = Omit<CatalogRow, "id" | "imageUrl" | "indexError">;
 
 export type CatalogEditor =
-  | { mode: "create"; row: null; session: number }
+  | { mode: "create"; row: null; session: number; codePreview: ProductCodePreview }
   | { mode: "edit"; row: CatalogRow; session: number };
 
 /** Fields the create step validates before it lets the draft advance. */

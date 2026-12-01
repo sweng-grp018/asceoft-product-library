@@ -56,6 +56,7 @@ export function ListProductsEditorSheet({
           {editor.mode === "create" ? (
             <ListProductsCreateWizard
               key={editor.session}
+              productCode={editor.codePreview.code}
               canManageReferenceImages={canManageReferenceImages}
               pending={pending}
               onCreate={onCreate}

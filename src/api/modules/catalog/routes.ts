@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { SignJWT, jwtVerify } from "jose";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import { rateLimit } from "express-rate-limit";
@@ -64,6 +65,13 @@ const productInput = z.strictObject({
   category: z.string().trim().max(100).optional().nullable(),
   description: z.string().trim().max(5000).optional().nullable(),
 });
+const productCreateInput = productInput.extend({
+  codeToken: z.string().min(1).max(2048).optional(),
+});
+const previewAudience = `${config.JWT_AUDIENCE}:product-code-preview`;
+const previewSecret = new TextEncoder().encode(config.JWT_SECRET);
+const productCode = (uuid: string) => `PH-GR-${uuid.toUpperCase()}`;
+
 const uploadInput = z.object({ contentType: z.enum(IMAGE_TYPES) });
 const MAX_SEARCH_IMAGE_BYTES = 3 * 1024 * 1024;
 const imageSearchInput = z.object({
@@ -403,16 +411,60 @@ catalogRoutes.get("/:id", async (req, res) => {
   });
 });
 
-catalogRoutes.post("/", authenticate, requirePermission("products:create"), async (req, res) => {
-  const input = productInput.safeParse(req.body);
-  if (!input.success) {
-    res.status(400).json({ error: "Invalid product", details: input.error.flatten() });
-    return;
-  }
-  const sku = `PH-GR-${randomUUID().toUpperCase()}`;
-  const product = await db.product.create({ data: { ...input.data, sku } });
-  res.status(201).json({ product });
-});
+catalogRoutes.post(
+  "/code-preview",
+  authenticate,
+  requirePermission("products:create"),
+  async (req: AuthenticatedRequest, res) => {
+    const uuid = randomUUID();
+    const token = await new SignJWT()
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuer(config.JWT_ISSUER)
+      .setAudience(previewAudience)
+      .setSubject(req.viewer!.id)
+      .setJti(uuid)
+      .setExpirationTime("8h")
+      .sign(previewSecret);
+    res.set("Cache-Control", "private, no-store").json({ code: productCode(uuid), token });
+  },
+);
+
+catalogRoutes.post(
+  "/",
+  authenticate,
+  requirePermission("products:create"),
+  async (req: AuthenticatedRequest, res) => {
+    const input = productCreateInput.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({ error: "Invalid product", details: input.error.flatten() });
+      return;
+    }
+    const { codeToken, ...details } = input.data;
+    let uuid: string;
+    try {
+      if (codeToken) {
+        const { payload } = await jwtVerify(codeToken, previewSecret, {
+          algorithms: ["HS256"],
+          issuer: config.JWT_ISSUER,
+          audience: previewAudience,
+          subject: req.viewer!.id,
+          requiredClaims: ["exp", "jti"],
+        });
+        uuid = id.parse(payload.jti);
+      } else {
+        uuid = randomUUID();
+      }
+    } catch {
+      res.status(400).json({
+        error:
+          "This product code preview is invalid or expired. Reopen the form to get a new code.",
+      });
+      return;
+    }
+    const product = await db.product.create({ data: { ...details, sku: productCode(uuid) } });
+    res.status(201).json({ product });
+  },
+);
 
 catalogRoutes.patch("/:id", authenticate, requirePermission("products:edit"), async (req, res) => {
   const input = productInput

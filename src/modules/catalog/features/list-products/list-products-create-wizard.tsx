@@ -22,6 +22,7 @@ import type { CatalogDraft, CatalogDraftErrors, CatalogPhoto } from "./list-prod
 import { useReferencePhotos } from "./use-reference-photos";
 
 type ListProductsCreateWizardProps = {
+  productCode: string;
   canManageReferenceImages: boolean;
   onCreate: (draft: CatalogDraft, photos: CatalogPhoto[]) => void;
   pending?: boolean;
@@ -32,6 +33,7 @@ type ListProductsCreateWizardProps = {
  * and a review step.
  */
 export function ListProductsCreateWizard({
+  productCode,
   canManageReferenceImages,
   onCreate,
   pending,
@@ -40,7 +42,7 @@ export function ListProductsCreateWizard({
     ? CREATE_STEPS
     : CREATE_STEPS.filter((item) => item.key !== "photos");
   const [stepIndex, setStepIndex] = useState(0);
-  const [draft, setDraft] = useState<CatalogDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<CatalogDraft>(() => ({ ...EMPTY_DRAFT, sku: productCode }));
   const [errors, setErrors] = useState<CatalogDraftErrors>({});
   const { photos, rejections, addFiles, removePhoto, isFull } = useReferencePhotos();
 
