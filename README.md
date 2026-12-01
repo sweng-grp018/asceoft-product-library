@@ -23,17 +23,17 @@ Standalone AI-powered product/SKU catalog and shelf-photo identification proof o
 
 Lensistry helps a grocery team keep product details and photos in one place. Store managers maintain products and staff accounts; staff browse products, save shelf photos and review the results of their current photo search. Visitors can browse products without signing in. A product code identifies one product and pack size.
 
-| Page            | Current behavior                                                                                                                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview        | Counts and recent products come from PostgreSQL. Available to store managers only.                                                                                                                  |
-| Products        | Search, pagination, create, edit and delete use the API and persist after reload. Staff and managers can add products; only managers can edit or remove them. Product codes are read-only in edits. |
-| Photo search    | Finds products in a saved shelf photo when the optional analysis service is configured. Staff and managers can run searches and view results; only managers can save manual match corrections.      |
-| Photos          | Shelf photos can be uploaded to private S3 storage by staff/managers and deleted by managers. Product reference photos can be added or removed by managers.                                         |
-| Staff           | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                                                               |
-| Profile         | Reads and saves the signed-in user’s real name and email.                                                                                                                                           |
-| Browse products | Browse by name, brand, or product code without signing in. Signed-in users can search with a product photo when the embedding service is configured.                                                |
-| Sign-up         | Creates a browsing-only account. Staff access is granted by a store manager.                                                                                                                        |
-| Password help   | Directs users to their store manager; no reset email is claimed or sent.                                                                                                                            |
+| Page            | Current behavior                                                                                                                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview        | Counts and recent products come from PostgreSQL. Available to store managers only.                                                                                                                                          |
+| Products        | Search, pagination, create, edit and delete use the API and persist after reload. Staff and managers can add products; only managers can edit or remove them. Product codes are read-only in edits.                         |
+| Photo search    | Finds products in a saved or camera-captured shelf photo when the optional analysis service is configured. Staff and managers can run searches and view results; only managers can save manual match corrections.           |
+| Photos          | Shelf photos can be uploaded or captured with a phone camera into private S3 storage by staff/managers and deleted by managers. Product reference photos can be uploaded or captured with a camera and removed by managers. |
+| Staff           | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                                                                                       |
+| Profile         | Reads and saves the signed-in user’s real name and email.                                                                                                                                                                   |
+| Browse products | Browse by name, brand, or product code without signing in. Signed-in users can search with a file or camera product photo when the embedding service is configured.                                                         |
+| Sign-up         | Creates a browsing-only account. Staff access is granted by a store manager.                                                                                                                                                |
+| Password help   | Directs users to their store manager; no reset email is claimed or sent.                                                                                                                                                    |
 
 JWT access checks re-read the user’s database role. Password changes invalidate older API tokens. No preview identity or browser-only role can grant access to store data.
 
@@ -91,7 +91,7 @@ Each detected object is cropped from the original image and passed to a separate
 
 **Legacy server detection** defaults to the general-purpose `yolo11n.pt` detector, independently of the team's trained YOLO26n model. Each bounding-box crop is embedded with the same OpenCLIP model and compared using cosine similarity to indexed reference embeddings. Similarity below `0.78` yields **Unknown**. This threshold is an **uncalibrated heuristic** and similarity is not a probability. The default YOLO11n has not been trained on the project's SKU labels, so detection coverage can be poor for packaging, crowded shelves or uncommon products. Manual corrections update the stored match and mark it as manually corrected.
 
-**Search by image** on `/search` embeds one uploaded JPG, PNG, or WebP (up to 3 MB) and returns up to eight distinct products with a similarity of at least `0.78`. A signed-in browsing, staff, or manager account can use it. The query photo is processed in memory. Saved shelf and product photos keep their 10 MB upload limit.
+**Search by image** on `/search` embeds one uploaded or camera-captured JPG, PNG, or WebP (up to 3 MB) and returns up to eight distinct products with a similarity of at least `0.78`. A signed-in browsing, staff, or manager account can use it. The query photo is processed in memory. Saved shelf and product photos keep their 10 MB upload limit.
 
 These requests run synchronously only when an operator explicitly configures `AI_SERVICE_URL`. With no endpoint, indexing and analysis controls are disabled and the API returns 503 before reading image bytes or changing indexing state. Catalog browsing, sign-in and saved-photo management do not require AI.
 
