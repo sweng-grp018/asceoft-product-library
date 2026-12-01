@@ -3,10 +3,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight, Library, ScanLine, Search } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="auth-shell grid h-dvh overflow-hidden bg-background lg:grid-cols-[44%_56%]">
+    <main className="auth-shell grid min-h-dvh bg-background lg:h-dvh lg:grid-cols-[44%_56%] lg:overflow-hidden">
       <aside className="relative hidden min-h-0 flex-col overflow-hidden bg-brand-strong p-9 text-white lg:flex xl:p-12">
         <div
           aria-hidden
@@ -62,27 +63,24 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </div>
         <p className="relative text-xs text-white/55">See it. Search it. Know it.</p>
       </aside>
-      <section className="auth-panel flex min-h-0 flex-col overflow-y-auto overscroll-contain px-6 py-6 sm:px-10 sm:py-8 lg:px-12">
-        <div className="auth-mobile-header mb-6 flex items-center justify-between lg:hidden">
-          <Brand href="/search" />
-          <Link
-            href="/search"
-            aria-label="Browse products"
-            className="inline-flex items-center gap-2 rounded-lg p-2 text-xs font-medium text-brand"
-          >
-            <Library className="size-4" aria-hidden />
-            Browse products
-          </Link>
+      <section className="auth-panel viewport-gutter viewport-top viewport-bottom flex min-h-0 min-w-0 flex-col sm:px-10 sm:py-8 lg:overflow-y-auto lg:overscroll-contain lg:px-12">
+        <div className="auth-mobile-header mb-6 flex items-center justify-between gap-2">
+          <div className="min-w-0 lg:hidden">
+            <Brand href="/search" />
+          </div>
+          <div className="flex shrink-0 items-center gap-1 lg:w-full lg:justify-between">
+            <Link
+              href="/search"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1 text-xs font-medium text-brand hover:underline sm:px-2"
+            >
+              <Library className="size-4" aria-hidden />
+              Browse products
+              <ArrowUpRight className="hidden size-3.5 sm:block" aria-hidden />
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
         <div className="auth-content mx-auto my-auto flex w-full max-w-[400px] flex-col gap-6 py-2">
-          <Link
-            href="/search"
-            className="hidden w-fit items-center gap-2 text-xs font-medium text-ink-muted transition-colors hover:text-brand lg:inline-flex"
-          >
-            <Library className="size-4" aria-hidden />
-            Browse products
-            <ArrowUpRight className="size-3.5" aria-hidden />
-          </Link>
           {children}
         </div>
         <p className="mt-5 shrink-0 text-center text-[11px] text-ink-muted">

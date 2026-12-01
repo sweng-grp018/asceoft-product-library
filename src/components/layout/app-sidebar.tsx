@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronRight, LogOut, Search } from "lucide-react";
+import { ChevronRight, LogOut, Search, X } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -22,6 +22,7 @@ import { Brand } from "./brand";
 import { accountPages, visibleStorePages, workspaceLabel } from "./navigation";
 import { PageGuide } from "./page-guide";
 import { defaultHomePath, workspaceAdminLabel } from "@/modules/auth/permissions";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { GlobalSearchDialog } from "./global-search";
@@ -61,8 +62,19 @@ export function AppSidebar({
   return (
     <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
       <Sidebar id="workspace-navigation" className="border-r border-sidebar-border">
-        <SidebarHeader className="px-6 py-7">
+        <SidebarHeader className="flex-row items-center justify-between gap-2 px-6 py-7">
           <Brand href={defaultHomePath(role)} />
+          {isMobile && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              aria-label="Close navigation"
+              onClick={closeOnMobile}
+            >
+              <X aria-hidden />
+            </Button>
+          )}
         </SidebarHeader>
         <SidebarContent className="px-3">
           <SidebarGroup>

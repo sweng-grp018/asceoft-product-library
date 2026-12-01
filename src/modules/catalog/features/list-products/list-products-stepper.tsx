@@ -51,7 +51,7 @@ export function ListProductsStepper({ steps, current, onSelect }: ListProductsSt
                 aria-hidden
                 className={cn(
                   "flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
-                  isDone || isCurrent ? "bg-brand text-white" : "bg-line text-ink-muted",
+                  isDone || isCurrent ? "bg-brand text-brand-foreground" : "bg-line text-ink-muted",
                 )}
               >
                 {isDone ? <CheckIcon className="size-2.5" strokeWidth={3} /> : index + 1}

@@ -54,7 +54,7 @@ export function ProductDetailsView({
               <dl className="grid grid-cols-2 gap-5 text-sm">
                 <div>
                   <dt className="text-xs text-ink-muted">Product code</dt>
-                  <dd className="mt-1 font-mono text-brand-ink">{product.sku}</dd>
+                  <dd className="mt-1 font-mono break-all text-brand-ink">{product.sku}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-ink-muted">Brand</dt>
