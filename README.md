@@ -40,6 +40,8 @@ In the workspace, **Ctrl+K** or **Command+K** opens product suggestions and page
 
 The sidebar’s **Page guide** explains what each available page does and gives a practical example. You can open pages directly from the guide or copy it as Markdown. On desktop you can drag the navigation divider or resize it with the arrow keys. The app remembers your navigation width and last Photos tab in the browser. The theme starts with your device setting, and the theme button saves your preference.
 
+The **Product photos** tab shows photo previews on paginated cards. Open a card to see its full gallery.
+
 ## Architecture
 
 The client-aligned technology stack is:
@@ -173,6 +175,7 @@ Express provides JSON endpoints, with Zod validation and role checks at the back
 | POST         | `/auth/users`                          | Admin                                       |
 | GET          | `/products/summary`                    | Admin; dashboard totals and recent products |
 | GET          | `/products`, `/products/:id`           | Public                                      |
+| GET          | `/products/photos`                     | Staff/admin; paginated photo previews       |
 | GET          | `/products/image-search/status`        | Public                                      |
 | POST         | `/products/image-search`               | Signed-in; transient product-photo matching |
 | POST         | `/products`                            | Staff/admin                                 |

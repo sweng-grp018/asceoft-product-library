@@ -8,17 +8,17 @@ import { photoLibraryHref } from "@/modules/repository/features/photo-library/ph
 export function ProductDetailsBackLink({
   publicView,
   fromImageSearch,
-  fromPhotos,
+  photoLibraryPage,
 }: {
   publicView: boolean;
   fromImageSearch: boolean;
-  fromPhotos: boolean;
+  photoLibraryPage?: number;
 }) {
   const router = useRouter();
   const href = fromImageSearch
     ? "/search?mode=image"
-    : fromPhotos
-      ? photoLibraryHref("products")
+    : photoLibraryPage
+      ? photoLibraryHref("products", photoLibraryPage)
       : publicView
         ? "/search"
         : "/products";
@@ -37,7 +37,7 @@ export function ProductDetailsBackLink({
       <ArrowLeft className="size-4" aria-hidden />
       {fromImageSearch
         ? "Back to search results"
-        : fromPhotos
+        : photoLibraryPage
           ? "Back to Photos"
           : "Back to products"}
     </Link>

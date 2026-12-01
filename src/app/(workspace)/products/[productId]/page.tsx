@@ -5,13 +5,14 @@ import { currentAccount } from "@/modules/auth/server/viewer";
 import { can } from "@/modules/auth/server/permissions";
 import { ProductDetailsView } from "@/modules/catalog/components/product-details";
 import { PageLoading } from "@/components/layout/page-loading";
+import { parsePhotoPage } from "@/modules/repository/features/photo-library/photo-library-location";
 type Props = {
   params: Promise<{ productId: string }>;
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; page?: string | string[] }>;
 };
 
 async function Details({ params, searchParams }: Props) {
-  const [{ productId }, { from }] = await Promise.all([params, searchParams]);
+  const [{ productId }, { from, page }] = await Promise.all([params, searchParams]);
   try {
     const [result, account, photoResult] = await Promise.all([
       api<{
@@ -29,7 +30,7 @@ async function Details({ params, searchParams }: Props) {
         product={result.product}
         photos={photoResult.images}
         catalogImageUrl={result.catalogImageUrl}
-        fromPhotos={from === "photos"}
+        photoLibraryPage={from === "photos" ? parsePhotoPage(page) : undefined}
         canEdit={can(account?.role, "products:edit")}
         canManageReferenceImages={can(account?.role, "reference-images:manage")}
         canPrepare={result.serverInferenceEnabled && can(account?.role, "indexing:run")}
