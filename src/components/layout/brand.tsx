@@ -12,24 +12,25 @@ export function Brand({
     <Link
       href={href}
       aria-label="Lensistry home"
-      className="inline-flex w-fit min-w-0 items-center"
+      className="inline-flex w-32 max-w-full min-w-0 items-center sm:w-40"
     >
       {!inverse && (
         <Image
-          src="/images/lensistry-logo.png"
+          src="/images/lensistry-logo.webp"
           alt=""
-          width={160}
-          height={53}
-          className="h-auto w-32 object-contain sm:w-40 dark:hidden"
+          width={640}
+          height={214}
+          unoptimized
+          className="h-auto w-full dark:hidden"
         />
       )}
       <Image
-        src={inverse ? "/images/lensistry-logo-inverse.webp" : "/images/lensistry-logo.webp"}
+        src="/images/lensistry-logo-inverse.webp"
         alt=""
-        width={160}
-        height={53}
+        width={640}
+        height={214}
         unoptimized
-        className="h-9 w-40 object-cover"
+        className={inverse ? "h-auto w-full" : "hidden h-auto w-full dark:block"}
       />
     </Link>
   );
