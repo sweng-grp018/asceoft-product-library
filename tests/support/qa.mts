@@ -3,7 +3,8 @@ import { crc32 } from "node:zlib";
 import { deleteUploadedFixture } from "../../src/api/test-support/qa-storage.js";
 import { randomUUID } from "node:crypto";
 
-export const qaUrl = "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa";
+export const qaUrl =
+  process.env.QA_DATABASE_URL ?? "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa";
 export type Role = "STAFF" | "ADMIN" | "PUBLIC";
 export const png = {
   name: "pack.png",

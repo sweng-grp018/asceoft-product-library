@@ -7,10 +7,12 @@ export async function withSignInAccount(
   role: "PUBLIC" | "STAFF" | "ADMIN",
   run: (credentials: { email: string; password: string }) => Promise<void>,
 ) {
-  // Use the Compose QA database, independent of the application's .env.
+  // Use the dedicated QA database, independent of the application's .env.
   const db = new PrismaClient({
     adapter: new PrismaPg({
-      connectionString: "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa",
+      connectionString:
+        process.env.QA_DATABASE_URL ??
+        "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa",
     }),
   });
   const email = `qa-sign-in-${randomUUID()}@example.test`;

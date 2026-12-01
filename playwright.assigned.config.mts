@@ -62,7 +62,9 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120000,
       env: {
-        DATABASE_URL: "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa",
+        DATABASE_URL:
+          process.env.QA_DATABASE_URL ??
+          "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa",
         AI_SERVICE_URL: offline ? "" : mock,
         PORT: "3000",
         API_PORT: "4000",
