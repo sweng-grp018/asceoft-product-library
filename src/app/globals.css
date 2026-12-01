@@ -13,6 +13,7 @@
     --color-background: var(--background);
     --color-foreground: var(--foreground);
     --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
     --color-brand-strong: var(--brand-strong);
     --color-brand-ink: var(--brand-ink);
     --color-brand-tint: var(--brand-tint);
@@ -83,6 +84,7 @@
     /* Lensistry brand palette. Shared by the workspace surfaces; not derived
        from the neutral shadcn tokens so the product indigo stays intentional. */
     --brand: #4542bd;
+    --brand-foreground: #fff;
     --brand-strong: #3a37a0;
     --brand-ink: #232254;
     --brand-tint: #eef2ff;
@@ -151,14 +153,14 @@
 
 /* Compact auth spacing keeps phone and laptop sign-in within the viewport.
    The form panel can still scroll when zoom or a keyboard reduces usable space. */
-@media (max-height: 740px) {
+@media (min-width: 64rem) and (max-height: 740px) {
     .auth-panel { padding-block: 1rem; }
     .auth-content { gap: 1rem; }
     .auth-mobile-header { margin-bottom: 1rem; }
     .auth-art { max-height: 20vh; }
 }
 
-@media (max-height: 620px) {
+@media (min-width: 64rem) and (max-height: 620px) {
     .auth-panel { padding-block: 0.75rem; }
     .auth-content { gap: 0.5rem; }
     .auth-content [data-slot="field-group"] { gap: 0.625rem; }
@@ -171,14 +173,40 @@
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
+    color-scheme: dark;
+    --brand: #b0b4ff;
+    --brand-foreground: #151631;
+    --brand-ink: #e6e7ff;
+    --brand-tint: #252942;
+    --page: #111522;
+    --ink-muted: #bbc2d7;
+    --ink-placeholder: #a0a9c2;
+    --line: #353d55;
+    --line-subtle: #2d344b;
+    --toast-surface: #293353;
+    --status-ready-bg: #153d35;
+    --status-ready-fg: #8bedc8;
+    --status-ready-dot: #51dbae;
+    --status-processing-bg: #2d2e58;
+    --status-processing-fg: #c4c6ff;
+    --status-processing-dot: #a7aaff;
+    --status-pending-bg: #292f43;
+    --status-pending-fg: #d0d7ea;
+    --status-pending-dot: #a2acc7;
+    --status-failed-bg: #47272f;
+    --status-failed-fg: #ffc0c6;
+    --status-failed-dot: #ff8e9c;
+    --notice-bg: #412f19;
+    --notice-fg: #ffdb95;
+    --notice-dot: #ffd180;
+    --background: #181d2d;
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
+    --card: #1c2234;
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
+    --popover: #1c2234;
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-foreground);
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
@@ -188,7 +216,7 @@
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --ring: var(--brand);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -202,6 +230,26 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+}
+
+@utility viewport-gutter {
+    padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right));
+}
+
+@utility viewport-top {
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+}
+
+@utility viewport-bottom {
+    padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+}
+
+[data-sidebar-resizing] {
+    user-select: none;
+}
+
+[data-sidebar-resizing] :is([data-slot="sidebar-gap"], [data-slot="sidebar-container"]) {
+    transition: none;
 }
 
 @layer base {

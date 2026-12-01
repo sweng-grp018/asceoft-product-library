@@ -17,6 +17,7 @@ export function ProductDetailsView({
   canPrepare = false,
   publicView = false,
   fromImageSearch = false,
+  fromPhotos = false,
 }: {
   product: Product;
   photos?: { id: string; url: string | null }[];
@@ -26,10 +27,15 @@ export function ProductDetailsView({
   canPrepare?: boolean;
   publicView?: boolean;
   fromImageSearch?: boolean;
+  fromPhotos?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-6">
-      <ProductDetailsBackLink publicView={publicView} fromImageSearch={fromImageSearch} />
+      <ProductDetailsBackLink
+        publicView={publicView}
+        fromImageSearch={fromImageSearch}
+        fromPhotos={fromPhotos}
+      />
       {publicView && (
         <PageHeading
           title={product.name}
@@ -41,7 +47,7 @@ export function ProductDetailsView({
           <Card className="border-line">
             <CardHeader>
               <CardTitle>Product details</CardTitle>
-              <CardDescription>{product.category || "Other groceries"}</CardDescription>
+              <CardDescription>{product.category || "Uncategorized"}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-5">
               <p className="text-sm leading-relaxed text-ink-muted">
@@ -50,7 +56,7 @@ export function ProductDetailsView({
               <dl className="grid grid-cols-2 gap-5 text-sm">
                 <div>
                   <dt className="text-xs text-ink-muted">Product code</dt>
-                  <dd className="mt-1 font-mono text-brand-ink">{product.sku}</dd>
+                  <dd className="mt-1 font-mono break-all text-brand-ink">{product.sku}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-ink-muted">Brand</dt>

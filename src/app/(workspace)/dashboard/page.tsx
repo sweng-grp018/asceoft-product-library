@@ -24,7 +24,7 @@ export default function Dashboard() {
           <p className="text-sm text-white/80">Look for products from a pack or shelf photo.</p>
         </div>
         <Button asChild variant="secondary" size="xl">
-          <Link href="/detection">
+          <Link href="/repository?tab=search">
             <ScanLine data-icon="inline-start" />
             Open photo search
           </Link>

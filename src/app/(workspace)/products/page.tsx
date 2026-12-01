@@ -11,10 +11,7 @@ export default function Products(props: Props) {
     <Suspense
       fallback={
         <div className="flex flex-col gap-6">
-          <PageHeading
-            title="Products"
-            description="Keep your store’s grocery products easy to find."
-          />
+          <PageHeading title="Products" description="Find and manage products in your library." />
           <PageLoading />
         </div>
       }

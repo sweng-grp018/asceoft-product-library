@@ -4,6 +4,7 @@ import { api, type Product } from "@/lib/api";
 import { Brand } from "@/components/layout/brand";
 import { ProductDetailsView } from "@/modules/catalog/components/product-details";
 import { PageLoading } from "@/components/layout/page-loading";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 async function Details({
   params,
   searchParams,
@@ -38,8 +39,11 @@ export default function PublicProductDetails(props: {
   searchParams: Promise<{ from?: string }>;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-5 py-8">
-      <Brand href="/search" />
+    <main className="viewport-gutter viewport-top viewport-bottom mx-auto flex w-full max-w-6xl flex-col gap-8 sm:py-8">
+      <div className="flex items-center justify-between gap-3">
+        <Brand href="/search" />
+        <ThemeToggle />
+      </div>
       <Suspense fallback={<PageLoading />}>
         <Details {...props} />
       </Suspense>

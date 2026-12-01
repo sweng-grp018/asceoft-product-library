@@ -3,7 +3,7 @@
  * can be exercised without mounting React.
  */
 
-/** Generates a grocery product code; the database enforces uniqueness. */
+/** Generates a product code; the database enforces uniqueness. */
 export function generateSku(): string {
   return `PH-GR-${Math.floor(10000 + Math.random() * 90000)}`;
 }

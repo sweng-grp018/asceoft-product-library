@@ -158,7 +158,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       page.on("request", recordTabRequest);
       await page.getByRole("tab", { name: "Search by name", exact: true }).click();
       await expect(page.getByRole("region", { name: "Image search results" })).toHaveCount(0);
-      await page.getByLabel("Find grocery products", { exact: true }).fill(key + " draft");
+      await page.getByLabel("Find products", { exact: true }).fill(key + " draft");
       await page.getByRole("tab", { name: "Search by image", exact: true }).click();
       await expect(match).toBeVisible();
       await expect(preview).toHaveAttribute("src", previewUrl!);
@@ -224,9 +224,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       await expect(input).toHaveValue("");
       await expect(input).toBeFocused();
       await page.getByRole("tab", { name: "Search by name", exact: true }).click();
-      await expect(page.getByLabel("Find grocery products", { exact: true })).toHaveValue(
-        key + " draft",
-      );
+      await expect(page.getByLabel("Find products", { exact: true })).toHaveValue(key + " draft");
       await page.getByRole("tab", { name: "Search by image", exact: true }).click();
       await expect(preview).toHaveCount(0);
       await expect(match).toHaveCount(0);
@@ -236,7 +234,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       await page.getByRole("button", { name: "Find matching products" }).click();
       await expect(match).toBeVisible();
       await page
-        .getByRole("link", { name: role === "PUBLIC" ? "Profile" : "My store", exact: true })
+        .getByRole("link", { name: role === "PUBLIC" ? "Profile" : "Open workspace", exact: true })
         .click();
       await expect(page).toHaveURL(
         new RegExp(
@@ -249,7 +247,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       await expect(preview).toHaveCount(0);
       await expect(page.getByRole("region", { name: "Image search results" })).toHaveCount(0);
       await page.getByRole("tab", { name: "Search by name", exact: true }).click();
-      await expect(page.getByLabel("Find grocery products", { exact: true })).toHaveValue("");
+      await expect(page.getByLabel("Find products", { exact: true })).toHaveValue("");
       await page.goto((role === "PUBLIC" ? "/search/" : "/products/") + product.id);
       await expect(
         page.getByRole("link", { name: "Back to products", exact: true }),

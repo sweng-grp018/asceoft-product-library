@@ -13,8 +13,8 @@ export function ForgotPasswordForm() {
           Need a new password?
         </h1>
         <p className="text-sm leading-relaxed text-ink-muted">
-          For a staff account, ask your store manager to reset your password from the Staff page.
-          You can then sign in with the new password they give you.
+          For a staff account, ask a workspace admin to reset your password from the Staff page. You
+          can then sign in with the new password they give you.
         </p>
       </header>
       <p className="text-xs leading-relaxed text-ink-muted">

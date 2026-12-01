@@ -11,6 +11,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from "@/components/ui/command";
 import {
   DialogContent,
@@ -56,8 +57,8 @@ export function GlobalSearchContent({
   const [query, setQuery] = useState("");
   const [response, setResponse] = useState<{ query: string; products?: ProductRow[] }>();
   const term = query.trim();
-  const pages = visibleStorePages(role).filter(({ label }) =>
-    label.toLowerCase().includes(term.toLowerCase()),
+  const pages = visibleStorePages(role).filter(({ label, keywords = "" }) =>
+    `${label} ${keywords}`.toLowerCase().includes(term.toLowerCase()),
   );
   const products = term ? (response?.query === term ? response.products : undefined) : recent;
   const waiting = Boolean(term && response?.query !== term);
@@ -114,7 +115,7 @@ export function GlobalSearchContent({
               onSelect={() => visit(`/products?q=${encodeURIComponent(term)}`)}
             >
               <Search aria-hidden />
-              Search products for “{term}”
+              <span className="truncate">Search products for “{term}”</span>
             </CommandItem>
           </CommandGroup>
         )}
@@ -153,8 +154,10 @@ export function GlobalSearchContent({
             {pages.map(({ label, href, icon: Icon }) => (
               <CommandItem key={href} value={href} onSelect={() => visit(href)}>
                 <Icon aria-hidden />
-                {label}
-                <ArrowUpRight aria-hidden className="ml-auto" />
+                <span className="min-w-0 flex-1 truncate">{label}</span>
+                <CommandShortcut aria-hidden className="shrink-0">
+                  <ArrowUpRight />
+                </CommandShortcut>
               </CommandItem>
             ))}
           </CommandGroup>

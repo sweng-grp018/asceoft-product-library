@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { api } from "@/lib/api";
 import { type Account } from "@/modules/auth/server/viewer";
 import { requirePermission } from "@/modules/auth/server/permissions";
+import { workspaceAdminLabel } from "@/modules/auth/permissions";
 import { createStaffUser, resetStaffPassword } from "@/modules/auth/features/manage-users/actions";
 import { PasswordInput } from "@/modules/auth/components/password-input";
 import { PageHeading } from "@/components/layout/page-heading";
@@ -18,10 +19,7 @@ export const metadata: Metadata = { title: "Staff" };
 export default function Staff() {
   return (
     <div className="flex flex-col gap-6">
-      <PageHeading
-        title="Staff"
-        description="Add people who help manage your store’s grocery products."
-      />
+      <PageHeading title="Staff" description="Manage staff access to the product library." />
       <Suspense
         fallback={
           <div
@@ -51,7 +49,7 @@ async function StaffContent() {
             <CardHeader>
               <CardTitle>{user.name}</CardTitle>
               <CardDescription>
-                {user.email} · {user.role === "ADMIN" ? "Store manager" : "Staff"}
+                {user.email} · {user.role === "ADMIN" ? workspaceAdminLabel : "Staff"}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -132,7 +130,7 @@ async function StaffContent() {
                 <FieldLabel htmlFor="staff-role">Access</FieldLabel>
                 <NativeSelect id="staff-role" name="role" className="w-full" defaultValue="STAFF">
                   <NativeSelectOption value="STAFF">Staff</NativeSelectOption>
-                  <NativeSelectOption value="ADMIN">Store manager</NativeSelectOption>
+                  <NativeSelectOption value="ADMIN">{workspaceAdminLabel}</NativeSelectOption>
                 </NativeSelect>
               </Field>
             </FieldGroup>

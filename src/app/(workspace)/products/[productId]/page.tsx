@@ -5,8 +5,13 @@ import { currentAccount } from "@/modules/auth/server/viewer";
 import { can } from "@/modules/auth/server/permissions";
 import { ProductDetailsView } from "@/modules/catalog/components/product-details";
 import { PageLoading } from "@/components/layout/page-loading";
-async function Details({ params }: { params: Promise<{ productId: string }> }) {
-  const { productId } = await params;
+type Props = {
+  params: Promise<{ productId: string }>;
+  searchParams: Promise<{ from?: string }>;
+};
+
+async function Details({ params, searchParams }: Props) {
+  const [{ productId }, { from }] = await Promise.all([params, searchParams]);
   try {
     const [result, account, photoResult] = await Promise.all([
       api<{
@@ -24,6 +29,7 @@ async function Details({ params }: { params: Promise<{ productId: string }> }) {
         product={result.product}
         photos={photoResult.images}
         catalogImageUrl={result.catalogImageUrl}
+        fromPhotos={from === "photos"}
         canEdit={can(account?.role, "products:edit")}
         canManageReferenceImages={can(account?.role, "reference-images:manage")}
         canPrepare={result.serverInferenceEnabled && can(account?.role, "indexing:run")}
@@ -35,7 +41,7 @@ async function Details({ params }: { params: Promise<{ productId: string }> }) {
     throw error;
   }
 }
-export default function ProductDetails(props: { params: Promise<{ productId: string }> }) {
+export default function ProductDetails(props: Props) {
   return (
     <Suspense fallback={<PageLoading />}>
       <Details {...props} />

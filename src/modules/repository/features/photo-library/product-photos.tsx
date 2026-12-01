@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { allProducts } from "@/modules/catalog/server/products";
 import {
   Card,
@@ -34,7 +35,10 @@ export async function ProductPhotos() {
             </CardContent>
             <CardFooter>
               <Button asChild variant="brand-ghost">
-                <Link href={`/products/${p.id}`}>View product and photos</Link>
+                <Link href={`/products/${p.id}?from=photos`}>
+                  View product and photos
+                  <ArrowRight data-icon="inline-end" aria-hidden />
+                </Link>
               </Button>
             </CardFooter>
           </Card>
