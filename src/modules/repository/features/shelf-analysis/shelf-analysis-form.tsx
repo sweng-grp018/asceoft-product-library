@@ -1,12 +1,16 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Images, LoaderCircle, Package, ScanSearch } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { CameraCapture } from "@/components/camera-capture";
+import { IMAGE_MAX_BYTES } from "@/lib/image";
+import { uploadPhoto } from "../photo-upload/upload-photo";
 import { analyzeSelectedShelf, correctMatch } from "./actions";
 import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { ShelfPhotoPickerDialog, type ShelfPhotoOption } from "./shelf-photo-picker-dialog";
@@ -45,16 +49,78 @@ export function ShelfAnalysisForm({
   products: ProductChoice[];
   canCorrectMatches: boolean;
 }) {
+  const router = useRouter();
+  const [capturedPhotos, setCapturedPhotos] = useState<ShelfPhotoOption[]>([]);
   const [selectedImageId, setSelectedImageId] = useState(images[0]?.id ?? "");
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [uploadingCapture, setUploadingCapture] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
+  const [, startAnalysis] = useTransition();
   const [result, submit, pending] = useActionState(analyzeSelectedShelf, {});
   const { searchId, matches } = result;
+  const capturedUrlsRef = useRef<string[]>([]);
 
-  const selectedImage = images.find((image) => image.id === selectedImageId) ?? images[0];
+  useEffect(() => {
+    const urls = capturedUrlsRef.current;
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, []);
+
+  const allImages = useMemo(() => {
+    const seen = new Set<string>();
+    const combined: ShelfPhotoOption[] = [];
+    for (const item of [...capturedPhotos, ...images]) {
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      combined.push(item);
+    }
+    return combined;
+  }, [capturedPhotos, images]);
+
+  const busy = pending || uploadingCapture;
+  const selectedImage = allImages.find((image) => image.id === selectedImageId) ?? allImages[0];
   const analyzedImage = result.imageId
-    ? images.find((image) => image.id === result.imageId)
+    ? allImages.find((image) => image.id === result.imageId)
     : undefined;
   const resultImageUrl = result.imageUrl ?? analyzedImage?.url;
+
+  async function handleCapturedShelfPhoto(file: File) {
+    setCaptureError(null);
+    setUploadingCapture(true);
+    try {
+      const capturedAt = new Date().toISOString();
+      const saved = await uploadPhoto(file, undefined, { capturedAt });
+      if (!saved.imageId) {
+        throw new Error("Could not register the captured shelf photo.");
+      }
+      const objectUrl = URL.createObjectURL(file);
+      capturedUrlsRef.current.push(objectUrl);
+      const createdOption: ShelfPhotoOption = {
+        id: saved.imageId,
+        url: objectUrl,
+        createdAt: capturedAt,
+        label: "Just now",
+      };
+      setCapturedPhotos((prev) => [createdOption, ...prev]);
+      setSelectedImageId(saved.imageId);
+      const data = new FormData();
+      data.set("imageId", saved.imageId);
+      startAnalysis(() => {
+        submit(data);
+      });
+      router.refresh();
+    } catch (error) {
+      setCaptureError(
+        error instanceof Error
+          ? error.message
+          : "We could not save that photo. Check that it is a JPG, PNG or WebP under 10 MB, then try again.",
+      );
+      throw error;
+    } finally {
+      setUploadingCapture(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -72,7 +138,7 @@ export function ShelfAnalysisForm({
                   />
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-sm font-medium text-brand-ink">
-                      {selectedImage.id === images[0]?.id
+                      {selectedImage.id === allImages[0]?.id
                         ? "Latest saved shelf photo"
                         : "Selected shelf photo"}
                     </span>
@@ -84,34 +150,70 @@ export function ShelfAnalysisForm({
                     </time>
                   </div>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={pending}
-                  onClick={() => setPickerOpen(true)}
-                >
-                  <Images data-icon="inline-start" />
-                  Change photo
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <CameraCapture
+                    label="Take photo"
+                    confirmLabel="Save & find products"
+                    title="Take a shelf photo"
+                    description="Snap a clear photo of the shelf. It will be saved to Photos and searched right away."
+                    maxBytes={IMAGE_MAX_BYTES}
+                    maxDimension={1920}
+                    filenamePrefix="shelf-photo"
+                    size="default"
+                    disabled={busy}
+                    onCapture={handleCapturedShelfPhoto}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => setPickerOpen(true)}
+                  >
+                    <Images data-icon="inline-start" />
+                    Change photo
+                  </Button>
+                </div>
               </div>
             ) : (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending}
-                className="w-fit"
-                onClick={() => setPickerOpen(true)}
-              >
-                <Images data-icon="inline-start" />
-                Choose from Photos
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <CameraCapture
+                  label="Take photo"
+                  confirmLabel="Save & find products"
+                  title="Take a shelf photo"
+                  description="Snap a clear photo of the shelf. It will be saved to Photos and searched right away."
+                  maxBytes={IMAGE_MAX_BYTES}
+                  maxDimension={1920}
+                  filenamePrefix="shelf-photo"
+                  variant="brand"
+                  size="default"
+                  disabled={busy}
+                  onCapture={handleCapturedShelfPhoto}
+                />
+                {allImages.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busy}
+                    className="w-fit"
+                    onClick={() => setPickerOpen(true)}
+                  >
+                    <Images data-icon="inline-start" />
+                    Choose from Photos
+                  </Button>
+                )}
+              </div>
             )}
           </Field>
-          <FieldError>{result.error}</FieldError>
+          <FieldError>{captureError ?? result.error}</FieldError>
+          {uploadingCapture && (
+            <p role="status" className="text-sm text-ink-muted">
+              Saving shelf photo…
+            </p>
+          )}
           <Button
             type="submit"
             variant="brand"
-            disabled={pending || !selectedImage?.id}
+            disabled={busy || !selectedImage?.id}
             className="w-fit"
           >
             {pending ? (
@@ -127,7 +229,7 @@ export function ShelfAnalysisForm({
       <ShelfPhotoPickerDialog
         open={pickerOpen}
         onOpenChange={setPickerOpen}
-        images={images}
+        images={allImages}
         selectedId={selectedImage?.id ?? ""}
         onSelect={setSelectedImageId}
       />

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { CameraCapture } from "@/components/camera-capture";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PHOTO_LIMIT, PHOTO_MAX_BYTES, PHOTO_TYPES, SUGGESTED_ANGLES } from "./list-products.data";
@@ -134,10 +135,29 @@ export function CreatePhotosStep({
       />
 
       <p className="text-xs leading-relaxed text-ink-muted">
-        Choose clear photos of the pack. Your selected photos are saved when you create the product.
+        Choose clear photos of the pack or take them with your camera. Your selected photos are
+        saved when you create the product.
       </p>
 
       <PhotoDropzone isFull={isFull} onAddFiles={onAddFiles} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-subtle bg-card px-4 py-3">
+        <span className="text-xs text-ink-muted">
+          Using a phone or webcam? Snap the product directly.
+        </span>
+        <CameraCapture
+          label="Take photo"
+          confirmLabel="Add photo"
+          title="Take a product reference photo"
+          description="Snap a clear photo of the pack. You can stage up to 5 photos before creating the product."
+          maxBytes={PHOTO_MAX_BYTES}
+          maxDimension={1920}
+          filenamePrefix="reference-photo"
+          size="default"
+          disabled={isFull}
+          onCapture={(file) => onAddFiles([file])}
+        />
+      </div>
 
       {rejections.length ? (
         <ul

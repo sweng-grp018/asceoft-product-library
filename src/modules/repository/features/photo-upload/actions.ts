@@ -28,11 +28,13 @@ export async function finishPhoto(
   destination: { objectKey: string; imageId?: string },
   contentType: string,
   productId?: string,
+  capturedAt?: string,
 ) {
   const session = await auth();
   const required = productId ? "reference-images:manage" : "repository:upload";
   if (!can(session?.user.role, required)) throw new Error("Insufficient permissions");
   const type = mediaType.parse(contentType);
+  const parsedCapturedAt = capturedAt ? z.iso.datetime().parse(capturedAt) : undefined;
   if (productId) {
     await api(`/products/${z.uuid().parse(productId)}/images/complete`, {
       method: "POST",
@@ -41,7 +43,10 @@ export async function finishPhoto(
   } else {
     await api(`/repository/${z.uuid().parse(destination.imageId)}/complete`, {
       method: "POST",
-      data: { contentType: type },
+      data: {
+        contentType: type,
+        ...(parsedCapturedAt ? { capturedAt: parsedCapturedAt } : {}),
+      },
     });
   }
   for (const path of [
