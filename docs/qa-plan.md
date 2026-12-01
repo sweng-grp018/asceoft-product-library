@@ -201,7 +201,7 @@ Additional regression checks:
 
 ### 4.4 Test data
 
-Baseline: the 18 fictional groceries from `db:seed-groceries`.
+Baseline: the 23 Philippine-market groceries from `db:seed-groceries`.
 
 Fixtures required beyond the baseline:
 

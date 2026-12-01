@@ -11,6 +11,7 @@ import { ProductInformationCard } from "./product-information-card";
 export function ProductDetailsView({
   product,
   photos = [],
+  catalogImageUrl,
   canEdit = false,
   canManageReferenceImages = false,
   canPrepare = false,
@@ -20,6 +21,7 @@ export function ProductDetailsView({
 }: {
   product: Product;
   photos?: { id: string; url: string | null }[];
+  catalogImageUrl?: string | null;
   canEdit?: boolean;
   canManageReferenceImages?: boolean;
   canPrepare?: boolean;
@@ -66,6 +68,21 @@ export function ProductDetailsView({
         ) : (
           <ProductInformationCard product={product} canEdit={canEdit} />
         )}
+        {!publicView && catalogImageUrl ? (
+          <Card role="region" aria-label="Catalog photo" className="border-line">
+            <CardHeader>
+              <CardTitle>Catalog photo</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="max-w-sm">
+                <ProductPhotoGallery
+                  photos={[{ id: product.id, url: catalogImageUrl }]}
+                  productName={product.name}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        ) : null}
         <Card role="region" aria-label="Product photos" className="border-line">
           <CardHeader>
             <CardTitle>Product photos</CardTitle>

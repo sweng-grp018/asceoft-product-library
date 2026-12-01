@@ -97,7 +97,7 @@ export function BrandField({ idPrefix, value, onChange, error, required }: Field
           autoComplete="off"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Isla Pantry"
+          placeholder="UFC"
           required={required}
           {...errorProps(id, error)}
           className={cn(sheetFieldClass, "pl-10")}

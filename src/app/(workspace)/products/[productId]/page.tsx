@@ -14,11 +14,11 @@ async function Details({ params, searchParams }: Props) {
   const [{ productId }, { from }] = await Promise.all([params, searchParams]);
   try {
     const [result, account, photoResult] = await Promise.all([
-      api<{ product: Product; serverInferenceEnabled: boolean }>(
-        `/products/${encodeURIComponent(productId)}`,
-        {},
-        false,
-      ),
+      api<{
+        product: Product;
+        catalogImageUrl: string | null;
+        serverInferenceEnabled: boolean;
+      }>(`/products/${encodeURIComponent(productId)}`, {}, false),
       currentAccount(),
       api<{ images: { id: string; url: string }[] }>(
         `/products/${encodeURIComponent(productId)}/images`,
@@ -28,6 +28,7 @@ async function Details({ params, searchParams }: Props) {
       <ProductDetailsView
         product={result.product}
         photos={photoResult.images}
+        catalogImageUrl={result.catalogImageUrl}
         fromPhotos={from === "photos"}
         canEdit={can(account?.role, "products:edit")}
         canManageReferenceImages={can(account?.role, "reference-images:manage")}

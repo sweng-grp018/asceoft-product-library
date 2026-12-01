@@ -34,6 +34,7 @@ type ImageSearchDetection = {
 };
 
 export const catalogRoutes = Router();
+const activeReference = { archivedAt: null };
 catalogRoutes.get(
   "/summary",
   authenticate,
@@ -45,7 +46,7 @@ catalogRoutes.get(
       db.product.findMany({
         take: 5,
         orderBy: { createdAt: "desc" },
-        include: { images: { select: { id: true, isPrimary: true } } },
+        include: { images: { where: activeReference, select: { id: true, isPrimary: true } } },
       }),
     ]);
     res.json({
@@ -131,7 +132,9 @@ catalogRoutes.post(
             where: { id: { in: qualifyingProductIds } },
             select: {
               id: true,
+              catalogImageKey: true,
               images: {
+                where: activeReference,
                 orderBy: [{ isPrimary: "desc" }, { id: "asc" }],
                 take: 1,
                 select: { objectKey: true },
@@ -143,7 +146,7 @@ catalogRoutes.post(
       const imageUrlByProductId = new Map<string, string | null>();
       await Promise.all(
         dbProducts.map(async (product) => {
-          const key = product.images[0]?.objectKey;
+          const key = product.catalogImageKey ?? product.images[0]?.objectKey;
           imageUrlByProductId.set(product.id, key ? await viewUrl(key).catch(() => null) : null);
         }),
       );
@@ -184,14 +187,16 @@ catalogRoutes.post(
           where: { id: top.productId },
           select: {
             id: true,
+            catalogImageKey: true,
             images: {
+              where: activeReference,
               orderBy: [{ isPrimary: "desc" }, { id: "asc" }],
               take: 1,
               select: { objectKey: true },
             },
           },
         });
-        const key = dbProduct?.images[0]?.objectKey;
+        const key = dbProduct?.catalogImageKey ?? dbProduct?.images[0]?.objectKey;
         const imageUrl = key ? await viewUrl(key).catch(() => null) : null;
 
         detections = [
@@ -259,6 +264,7 @@ catalogRoutes.get("/", async (req, res) => {
       take: pageSize,
       include: {
         images: {
+          where: activeReference,
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           select: { id: true, isPrimary: true, objectKey: true },
         },
@@ -268,8 +274,8 @@ catalogRoutes.get("/", async (req, res) => {
   ]);
   res.json({
     products: await Promise.all(
-      products.map(async (product) => {
-        const key = product.images[0]?.objectKey;
+      products.map(async ({ catalogImageKey, ...product }) => {
+        const key = catalogImageKey ?? product.images[0]?.objectKey;
         return {
           ...product,
           images: product.images.map(({ objectKey: _objectKey, ...image }) => image),
@@ -293,6 +299,7 @@ catalogRoutes.get("/:id", async (req, res) => {
     where: { id: parsed.data },
     include: {
       images: {
+        where: activeReference,
         orderBy: [{ isPrimary: "desc" }, { id: "asc" }],
         select: {
           id: true,
@@ -308,17 +315,22 @@ catalogRoutes.get("/:id", async (req, res) => {
     res.status(404).json({ error: "Product not found" });
     return;
   }
-  const photos = await Promise.all(
-    product.images.map(async (image) => ({
-      id: image.id,
-      url: await viewUrl(image.objectKey).catch(() => null),
-    })),
-  );
+  const { catalogImageKey, ...details } = product;
+  const [catalogImageUrl, photos] = await Promise.all([
+    catalogImageKey ? viewUrl(catalogImageKey).catch(() => null) : null,
+    Promise.all(
+      details.images.map(async (image) => ({
+        id: image.id,
+        url: await viewUrl(image.objectKey).catch(() => null),
+      })),
+    ),
+  ]);
   res.json({
     product: {
-      ...product,
-      images: product.images.map(({ objectKey: _objectKey, ...image }) => image),
+      ...details,
+      images: details.images.map(({ objectKey: _objectKey, ...image }) => image),
     },
+    catalogImageUrl,
     photos,
     serverInferenceEnabled: Boolean(config.AI_SERVICE_URL),
   });
@@ -465,7 +477,7 @@ catalogRoutes.get(
       return;
     }
     const images = await db.referenceImage.findMany({
-      where: { productId: productId.data },
+      where: { productId: productId.data, ...activeReference },
       select: { id: true, objectKey: true },
       take: 100,
     });
@@ -489,7 +501,7 @@ catalogRoutes.delete(
       return;
     }
     const image = await db.referenceImage.findFirst({
-      where: { id: imageId.data, productId: productId.data },
+      where: { id: imageId.data, productId: productId.data, ...activeReference },
       select: { id: true, objectKey: true },
     });
     if (!image) {
@@ -499,7 +511,9 @@ catalogRoutes.delete(
     await deleteImage(image.objectKey);
     await db.$transaction(async (tx) => {
       await tx.referenceImage.deleteMany({ where: { id: image.id } });
-      const remaining = await tx.referenceImage.count({ where: { productId: productId.data } });
+      const remaining = await tx.referenceImage.count({
+        where: { productId: productId.data, ...activeReference },
+      });
       if (remaining === 0) {
         await tx.product.update({
           where: { id: productId.data },
@@ -524,7 +538,7 @@ catalogRoutes.post(
     const aiRequest = createAiClient(config.AI_SERVICE_URL);
     const product = await db.product.findUnique({
       where: { id: productId.data },
-      include: { images: true },
+      include: { images: { where: activeReference } },
     });
     if (!product) {
       res.status(404).json({ error: "Product not found" });

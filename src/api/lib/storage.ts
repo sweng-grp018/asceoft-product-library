@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   S3Client,
   PutObjectCommand,
@@ -7,6 +7,7 @@ import {
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { fileTypeFromBuffer } from "file-type";
 import { config } from "./config.js";
 
 const s3 = new S3Client({
@@ -23,6 +24,26 @@ export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 
 export function newImageKey(prefix: "reference" | "shelf", ownerId?: string) {
   return `${prefix}/${ownerId ? `${ownerId}/` : ""}${randomUUID()}`;
+}
+
+export async function saveCatalogImage(productId: string, bytes: Buffer) {
+  if (!bytes.length || bytes.length > MAX_IMAGE_BYTES) {
+    throw new Error("Catalog image must be 1 byte to 10 MiB.");
+  }
+  const detected = await fileTypeFromBuffer(bytes);
+  const contentType = IMAGE_TYPES.find((type) => type === detected?.mime);
+  if (!contentType) throw new Error("Catalog image must be a JPEG, PNG, or WebP.");
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  const key = `catalog/${productId}/${hash}`;
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: config.S3_BUCKET,
+      Key: key,
+      Body: bytes,
+      ContentType: contentType,
+    }),
+  );
+  return key;
 }
 
 export async function viewUrl(key: string) {
