@@ -8,13 +8,14 @@ import { ProductPhotos } from "@/modules/repository/features/photo-library/produ
 import { ShelfPhotos } from "@/modules/repository/features/photo-library/shelf-photos";
 import { PhotoSearch } from "@/modules/repository/features/shelf-analysis/photo-search";
 import {
+  parsePhotoPage,
   parsePhotoTab,
   photoTabCookie,
 } from "@/modules/repository/features/photo-library/photo-library-location";
 
 export const metadata: Metadata = { title: "Photos" };
 
-type Props = { searchParams: Promise<{ tab?: string }> };
+type Props = { searchParams: Promise<{ tab?: string; page?: string | string[] }> };
 
 export default function Photos(props: Props) {
   return (
@@ -31,14 +32,14 @@ export default function Photos(props: Props) {
 }
 
 async function PhotoLibrary({ searchParams }: Props) {
-  const { tab } = await searchParams;
+  const { tab, page } = await searchParams;
   const requested = parsePhotoTab(tab);
   const active =
     requested ?? parsePhotoTab((await cookies()).get(photoTabCookie)?.value) ?? "shelf";
   return (
     <PhotoTabs active={active} explicit={Boolean(requested)}>
       <Suspense key={active} fallback={<PageLoading />}>
-        {active === "products" && <ProductPhotos />}
+        {active === "products" && <ProductPhotos page={parsePhotoPage(page)} />}
         {active === "shelf" && <ShelfPhotos />}
         {active === "search" && <PhotoSearch />}
       </Suspense>

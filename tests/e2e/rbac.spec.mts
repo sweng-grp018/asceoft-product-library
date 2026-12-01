@@ -21,6 +21,7 @@ test("signed-out visitors must sign in to open the dashboard", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   await expect(page.getByText("Products in your library", { exact: true })).toBeHidden();
   expect(await apiStatus(page, "/products/summary")).toBe(401);
+  expect(await apiStatus(page, "/products/photos")).toBe(401);
 });
 
 test("Photos remembers its tab and product details return to the originating page", async ({
@@ -85,6 +86,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       await test.step("Express enforces access to dashboard, shelf photos and search history", async () => {
         for (const [path, allowed] of [
           ["/products/summary", admin],
+          ["/products/photos", internal],
           ["/repository", internal],
           ["/repository/searches/recent", internal],
         ] as const) {

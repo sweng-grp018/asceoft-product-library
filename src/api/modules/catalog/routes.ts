@@ -289,6 +289,78 @@ catalogRoutes.get("/", async (req, res) => {
   });
 });
 
+const productPhotosPageSize = 12;
+const productPhotoPageQuery = z.object({
+  page: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(10000))
+    .default(1),
+});
+
+catalogRoutes.get(
+  "/photos",
+  authenticate,
+  requirePermission("catalog:internal"),
+  async (req, res) => {
+    const parsed = productPhotoPageQuery.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Invalid page." });
+      return;
+    }
+
+    const [total, ready] = await Promise.all([
+      db.product.count(),
+      db.product.count({ where: { indexStatus: "INDEXED" } }),
+    ]);
+    const page = Math.min(parsed.data.page, Math.max(1, Math.ceil(total / productPhotosPageSize)));
+    const products = await db.product.findMany({
+      orderBy: [productOrder.newest, { id: "asc" }],
+      skip: (page - 1) * productPhotosPageSize,
+      take: productPhotosPageSize,
+      select: {
+        id: true,
+        sku: true,
+        name: true,
+        brand: true,
+        category: true,
+        indexStatus: true,
+        catalogImageKey: true,
+        _count: { select: { images: { where: activeReference } } },
+        images: {
+          where: activeReference,
+          orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }, { id: "asc" }],
+          take: 3,
+          select: { id: true, objectKey: true },
+        },
+      },
+    });
+    res.set("Cache-Control", "private, no-store").json({
+      products: await Promise.all(
+        products.map(async ({ images, catalogImageKey, _count, ...product }) => ({
+          ...product,
+          photoCount: _count.images,
+          photos: await Promise.all(
+            images.map(async ({ id, objectKey }) => ({
+              id,
+              url: await viewUrl(objectKey).catch(() => null),
+            })),
+          ),
+          catalogPhoto:
+            !images.length && catalogImageKey
+              ? { id: product.id, url: await viewUrl(catalogImageKey).catch(() => null) }
+              : null,
+        })),
+      ),
+      total,
+      ready,
+      page,
+      pageSize: productPhotosPageSize,
+    });
+  },
+);
+
 catalogRoutes.get("/:id", async (req, res) => {
   const parsed = id.safeParse(req.params.id);
   if (!parsed.success) {
