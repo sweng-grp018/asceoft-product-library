@@ -15,6 +15,8 @@ import {
 import { createAiClient, detectionResult, embeddingResult, MATCH_THRESHOLD } from "../../lib/ai.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "./image-matches.js";
+import type { Prisma } from "../../generated/prisma/client.js";
+import { productSorts, type ProductSort } from "./product-sort.js";
 
 type MatchedProduct = {
   productId: string;
@@ -219,19 +221,27 @@ catalogRoutes.post(
   },
 );
 
+const productOrder: Record<ProductSort, Prisma.ProductOrderByWithRelationInput> = {
+  newest: { createdAt: "desc" },
+  oldest: { createdAt: "asc" },
+  "name-asc": { name: "asc" },
+  "name-desc": { name: "desc" },
+};
+
 catalogRoutes.get("/", async (req, res) => {
   const parsed = z
     .object({
       q: z.string().max(150).optional(),
       page: z.coerce.number().int().min(1).max(10000).default(1),
       pageSize: z.coerce.number().int().min(1).max(100).default(25),
+      sort: z.enum(productSorts).default("newest"),
     })
     .safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid query" });
     return;
   }
-  const { q, page, pageSize } = parsed.data;
+  const { q, page, pageSize, sort } = parsed.data;
   const where = q
     ? {
         OR: [
@@ -244,7 +254,7 @@ catalogRoutes.get("/", async (req, res) => {
   const [products, total] = await Promise.all([
     db.product.findMany({
       where,
-      orderBy: { createdAt: "desc" },
+      orderBy: [productOrder[sort], { id: "asc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
