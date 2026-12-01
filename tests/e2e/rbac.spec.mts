@@ -40,6 +40,7 @@ test("Photos remembers its tab and product details return to the originating pag
         .filter({ has: page.getByText(product.sku, { exact: true }) })
         .getByRole("link", { name: "View product and photos" })
         .click();
+      await expect(page).toHaveURL(/\/products\/[^/?]+\?from=photos$/);
       await page.reload();
       await page.getByRole("link", { name: "Back to Photos" }).click();
       const productPhotos = page.getByRole("tab", { name: "Product photos" });
@@ -115,12 +116,14 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
           await expect(page.getByRole("link", { name: "Photo search", exact: true })).toHaveCount(
             0,
           );
-          await page.keyboard.press("Control+k");
+          await page.getByRole("button", { name: "Search Ctrl K" }).click();
           const shortcuts = page.getByRole("dialog", { name: "Search Lensistry" });
-          const arrows = await shortcuts
-            .locator('[data-slot="command-shortcut"] svg')
-            .evaluateAll((icons) => icons.map((icon) => icon.getBoundingClientRect().right));
-          expect(arrows.length).toBeGreaterThan(1);
+          await expect(shortcuts).toBeVisible();
+          const icons = shortcuts.locator('[data-slot="command-shortcut"] svg');
+          await expect.poll(() => icons.count()).toBeGreaterThan(1);
+          const arrows = await icons.evaluateAll((elements) =>
+            elements.map((icon) => icon.getBoundingClientRect().right),
+          );
           expect(new Set(arrows).size).toBe(1);
           await page.keyboard.press("Escape");
           await page.getByRole("tab", { name: "Photo search" }).click();
