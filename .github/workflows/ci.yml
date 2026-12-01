@@ -99,12 +99,24 @@ jobs:
       - run: bun run db:generate
       - run: bun run build
 
-  playwright-qa:
-    name: Playwright QA
+  playwright-qa-tests:
+    name: Playwright (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: accounts-and-browsing
+            projects: --project=accounts --project=browsing --project=ai-disabled
+          - suite: workflows
+            projects: --project=workflows
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    container:
+      # Match the Playwright version resolved in bun.lock.
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --ipc=host
     env:
-      DATABASE_URL: "postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa"
+      QA_DATABASE_URL: "postgresql://lensistry:lensistry@postgres:5432/lensistry_qa"
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg18-trixie
@@ -112,8 +124,6 @@ jobs:
           POSTGRES_USER: lensistry
           POSTGRES_PASSWORD: lensistry
           POSTGRES_DB: lensistry_qa
-        ports:
-          - "5433:5432"
         options: >-
           --health-cmd "pg_isready -U lensistry -d lensistry_qa"
           --health-interval 5s
@@ -127,19 +137,40 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
-      - run: bunx playwright install --with-deps chromium
-      - run: bun run test:qa
+      - name: Run Playwright tests
+        id: qa
+        env:
+          QA_PROJECTS: ${{ matrix.projects }}
+        run: |
+          read -r -a projects <<< "$QA_PROJECTS"
+          bun run test:qa "${projects[@]}"
       - name: Upload Playwright report
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.qa.outcome != 'skipped' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.suite }}
           path: |
             .local/qa-report/
             .local/qa-setup/
           include-hidden-files: true
           retention-days: 7
           if-no-files-found: error
+
+  playwright-qa:
+    name: Playwright QA
+    needs: playwright-qa-tests
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require both Playwright suites to pass
+        env:
+          QA_RESULT: ${{ needs.playwright-qa-tests.result }}
+        run: |
+          if [[ "$QA_RESULT" != "success" ]]; then
+            echo "::error::Playwright tests failed, were cancelled or were skipped."
+            exit 1
+          fi
 
   ci-gate:
     name: CI Gate
