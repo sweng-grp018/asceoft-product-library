@@ -135,11 +135,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Install Bun
+      - name: Cache installed QA dependencies
+        id: qa-deps
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            .local/qa-bun
+            node_modules
+            src/api/node_modules
+          key: qa-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'src/api/package.json', '.github/workflows/ci.yml') }}
+      - name: Install QA dependencies
+        if: steps.qa-deps.outputs.cache-hit != 'true'
         run: |
           bun_package=$(node -p "require('./package.json').packageManager")
-          npm install --global "$bun_package"
-      - run: bun install --frozen-lockfile
+          npm install --global --allow-scripts=bun --prefix "$GITHUB_WORKSPACE/.local/qa-bun" "$bun_package"
+          .local/qa-bun/bin/bun install --frozen-lockfile
+      - name: Add Bun to PATH
+        run: echo "$GITHUB_WORKSPACE/.local/qa-bun/bin" >> "$GITHUB_PATH"
       - name: Run Playwright tests
         id: qa
         env:
