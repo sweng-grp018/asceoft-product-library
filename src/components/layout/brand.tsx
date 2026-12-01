@@ -24,11 +24,12 @@ export function Brand({
         />
       )}
       <Image
-        src="/images/lensistry-logo-inverse.png"
+        src={inverse ? "/images/lensistry-logo-inverse.webp" : "/images/lensistry-logo.webp"}
         alt=""
         width={160}
         height={53}
-        className={`h-auto w-32 object-contain sm:w-40 ${inverse ? "" : "hidden dark:block"}`}
+        unoptimized
+        className="h-9 w-40 object-cover"
       />
     </Link>
   );
