@@ -21,7 +21,7 @@ function productDraft(product: Product): CatalogDraft {
     sku: product.sku,
     name: product.name,
     brand: product.brand ?? "",
-    category: product.category ?? "Other groceries",
+    category: product.category ?? "Uncategorized",
     description: product.description ?? "",
     status: product.indexStatus,
   };
@@ -186,7 +186,7 @@ export function ProductInformationCard({
                 </div>
                 <div>
                   <dt className="text-sm leading-5 font-semibold text-ink-muted">Category</dt>
-                  <dd className="mt-1">{product.category || "Other groceries"}</dd>
+                  <dd className="mt-1">{product.category || "Uncategorized"}</dd>
                 </div>
                 {photoMetadata}
               </dl>

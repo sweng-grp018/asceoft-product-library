@@ -9,9 +9,9 @@ async function signIn(page: Page, email: string, password: string) {
 }
 
 const roleLabels = {
-  PUBLIC: "Grocery browsing account",
+  PUBLIC: "Product browsing account",
   STAFF: "Staff account",
-  ADMIN: "Store manager",
+  ADMIN: "Workspace admin",
 } as const;
 
 for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {

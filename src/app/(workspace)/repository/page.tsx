@@ -1,10 +1,16 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { PageHeading } from "@/components/layout/page-heading";
 import { PageLoading } from "@/components/layout/page-loading";
 import { PhotoTabs } from "@/modules/repository/features/photo-library/photo-tabs";
 import { ProductPhotos } from "@/modules/repository/features/photo-library/product-photos";
 import { ShelfPhotos } from "@/modules/repository/features/photo-library/shelf-photos";
+import { PhotoSearch } from "@/modules/repository/features/shelf-analysis/photo-search";
+import {
+  parsePhotoTab,
+  photoTabCookie,
+} from "@/modules/repository/features/photo-library/photo-library-location";
 
 export const metadata: Metadata = { title: "Photos" };
 
@@ -15,7 +21,7 @@ export default function Photos(props: Props) {
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Photos"
-        description="Save shelf photos and prepare product photos for search."
+        description="Manage shelf and product photos, or search for products in a photo."
       />
       <Suspense fallback={<PageLoading />}>
         <PhotoLibrary {...props} />
@@ -26,11 +32,15 @@ export default function Photos(props: Props) {
 
 async function PhotoLibrary({ searchParams }: Props) {
   const { tab } = await searchParams;
-  const active = tab === "products" ? "products" : "shelf";
+  const requested = parsePhotoTab(tab);
+  const active =
+    requested ?? parsePhotoTab((await cookies()).get(photoTabCookie)?.value) ?? "shelf";
   return (
-    <PhotoTabs active={active}>
+    <PhotoTabs active={active} explicit={Boolean(requested)}>
       <Suspense key={active} fallback={<PageLoading />}>
-        {active === "products" ? <ProductPhotos /> : <ShelfPhotos />}
+        {active === "products" && <ProductPhotos />}
+        {active === "shelf" && <ShelfPhotos />}
+        {active === "search" && <PhotoSearch />}
       </Suspense>
     </PhotoTabs>
   );

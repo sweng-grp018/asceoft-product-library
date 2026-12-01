@@ -37,7 +37,7 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
       </Link>
       <PageHeading
         title={title}
-        description="Keep the details your team needs to find the right grocery product."
+        description="Keep the details your team needs to find the right product."
       />
       <Card className="border-line">
         <CardHeader>

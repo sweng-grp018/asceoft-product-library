@@ -23,7 +23,7 @@ export async function saveCatalogProduct(
   if (!can(session?.user.role, required)) {
     return {
       error: productId
-        ? "Only store managers can edit products."
+        ? "Only workspace admins can edit products."
         : "Staff access is required to add products.",
     };
   }
@@ -52,7 +52,7 @@ export async function saveCatalogProduct(
 export async function removeCatalogProduct(productId: string): Promise<{ error?: string }> {
   const session = await auth();
   if (!can(session?.user.role, "products:delete")) {
-    return { error: "Only store managers can delete products." };
+    return { error: "Only workspace admins can delete products." };
   }
   try {
     await api(`/products/${z.uuid().parse(productId)}`, { method: "DELETE" });
