@@ -308,7 +308,7 @@ export function CameraCapture({
       </Button>
 
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
-        <DialogContent className="max-h-[92dvh] max-w-[calc(100vw_-_1.5rem)] gap-4 overflow-hidden sm:max-w-2xl motion-reduce:animate-none">
+        <DialogContent className="max-h-[90dvh] gap-4 overflow-hidden sm:max-w-2xl motion-reduce:animate-none">
           <DialogHeader className="pr-8">
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
@@ -394,7 +394,13 @@ export function CameraCapture({
                     Use device camera
                   </Button>
                 </div>
-                <Button type="button" variant="brand" disabled={busy} onClick={handleSnap}>
+                <Button
+                  type="button"
+                  variant="brand"
+                  className="w-full sm:w-auto"
+                  disabled={busy}
+                  onClick={handleSnap}
+                >
                   {busy ? (
                     <LoaderCircle data-icon="inline-start" className="animate-spin" />
                   ) : (
@@ -410,13 +416,20 @@ export function CameraCapture({
                 <Button
                   type="button"
                   variant="outline"
+                  className="w-full sm:w-auto"
                   disabled={busy}
                   onClick={() => void startCamera(facingMode)}
                 >
                   <RotateCcw data-icon="inline-start" />
                   Retake
                 </Button>
-                <Button type="button" variant="brand" disabled={busy} onClick={handleConfirm}>
+                <Button
+                  type="button"
+                  variant="brand"
+                  className="w-full sm:w-auto"
+                  disabled={busy}
+                  onClick={handleConfirm}
+                >
                   {busy ? (
                     <LoaderCircle data-icon="inline-start" className="animate-spin" />
                   ) : (
@@ -432,12 +445,18 @@ export function CameraCapture({
                 <Button
                   type="button"
                   variant="outline"
+                  className="w-full sm:w-auto"
                   onClick={() => void startCamera(facingMode)}
                 >
                   <RotateCcw data-icon="inline-start" />
                   Try again
                 </Button>
-                <Button type="button" variant="brand" onClick={openNativeCamera}>
+                <Button
+                  type="button"
+                  variant="brand"
+                  className="w-full sm:w-auto"
+                  onClick={openNativeCamera}
+                >
                   <Camera data-icon="inline-start" />
                   Open device camera
                 </Button>
@@ -445,7 +464,12 @@ export function CameraCapture({
             )}
 
             {stage === "starting" && (
-              <Button type="button" variant="outline" onClick={openNativeCamera}>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full sm:w-auto"
+                onClick={openNativeCamera}
+              >
                 <Upload data-icon="inline-start" />
                 Use device camera
               </Button>

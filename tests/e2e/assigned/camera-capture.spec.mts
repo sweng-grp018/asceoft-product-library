@@ -57,12 +57,12 @@ test.describe("phone camera capture", () => {
     await expect(page.getByRole("region", { name: "Image search results" })).toBeVisible();
   });
 
-  test("shelf photo upload (/repository) saves captured photo with capturedAt", async ({
+  test("shelf photo upload (/repository?tab=shelf) saves captured photo with capturedAt", async ({
     page,
     db,
   }) => {
     await mockCameraStream(page, "live");
-    await page.goto("/repository");
+    await page.goto("/repository?tab=shelf");
 
     await page.getByRole("button", { name: "Take photo", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Take a shelf photo", exact: true });
@@ -82,13 +82,13 @@ test.describe("phone camera capture", () => {
     expect(saved.capturedAt).not.toBeNull();
   });
 
-  test("shelf photo search (/detection) captures, saves, and runs analysis", async ({
+  test("shelf photo search (/repository?tab=search) captures, saves, and runs analysis", async ({
     page,
     account,
     db,
   }) => {
     await mockCameraStream(page, "live");
-    await page.goto("/detection");
+    await page.goto("/repository?tab=search");
 
     await page.getByRole("button", { name: "Take photo", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Take a shelf photo", exact: true });

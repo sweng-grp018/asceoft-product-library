@@ -155,7 +155,7 @@ export function ShelfAnalysisForm({
                     label="Take photo"
                     confirmLabel="Save & find products"
                     title="Take a shelf photo"
-                    description="Snap a clear photo of the shelf. It will be saved to Photos and searched right away."
+                    description="Snap a clear photo of the shelf. It will be saved to Shelf photos and searched right away."
                     maxBytes={IMAGE_MAX_BYTES}
                     maxDimension={1920}
                     filenamePrefix="shelf-photo"
@@ -180,7 +180,7 @@ export function ShelfAnalysisForm({
                   label="Take photo"
                   confirmLabel="Save & find products"
                   title="Take a shelf photo"
-                  description="Snap a clear photo of the shelf. It will be saved to Photos and searched right away."
+                  description="Snap a clear photo of the shelf. It will be saved to Shelf photos and searched right away."
                   maxBytes={IMAGE_MAX_BYTES}
                   maxDimension={1920}
                   filenamePrefix="shelf-photo"
