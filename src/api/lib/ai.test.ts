@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createServer } from "node:http";
 import axios from "axios";
 import {
+  AiInferenceError,
   embeddingResult,
   EMBEDDING_MODEL,
   createAiClient,
@@ -40,6 +41,7 @@ test("disabled server inference fails before any network request", (t) => {
 
 test("Axios preserves inference payloads and handles unavailable or malformed responses", async (t) => {
   const image = Buffer.from("local prototype image");
+  let status = 200;
   let malformed = false;
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];
@@ -50,7 +52,7 @@ test("Axios preserves inference payloads and handles unavailable or malformed re
       imageBase64: image.toString("base64"),
     });
     res.setHeader("content-type", "application/json");
-    res.statusCode = req.url === "/embed" ? 503 : 200;
+    res.statusCode = status;
     res.end(malformed ? "invalid JSON" : JSON.stringify({ detections: [] }));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -62,13 +64,13 @@ test("Axios preserves inference payloads and handles unavailable or malformed re
   assert.ok(address && typeof address !== "string");
   const infer = createAiClient(`http://127.0.0.1:${address.port}`);
   assert.deepEqual(await infer("/detect", image), { detections: [] });
-  await assert.rejects(infer("/embed", image), {
-    message: "AI inference unavailable",
-    status: 502,
-  });
+  const hasStatus = (expected: number) => (error: unknown) =>
+    error instanceof AiInferenceError && error.status === expected;
+  status = 422;
+  await assert.rejects(infer("/embed", image), hasStatus(422));
+  status = 503;
+  await assert.rejects(infer("/embed", image), hasStatus(502));
+  status = 200;
   malformed = true;
-  await assert.rejects(infer("/detect", image), {
-    message: "AI inference unavailable",
-    status: 502,
-  });
+  await assert.rejects(infer("/detect", image), hasStatus(502));
 });

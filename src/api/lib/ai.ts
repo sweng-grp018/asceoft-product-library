@@ -8,6 +8,17 @@ export class ServerInferenceUnavailableError extends Error {
   }
 }
 
+export class AiInferenceError extends Error {
+  constructor(readonly status: 422 | 502) {
+    super(
+      status === 422
+        ? "The photo could not be read. Use a valid JPG, PNG or WebP photo."
+        : "The photo search service could not process the request. Try again later.",
+    );
+    this.name = "AiInferenceError";
+  }
+}
+
 // Compatibility client for explicitly configured standalone Python tooling.
 // Browser inference will run independently of this server-side HTTP client.
 export function createAiClient(serviceUrl: string | undefined) {
@@ -26,8 +37,16 @@ export function createAiClient(serviceUrl: string | undefined) {
         },
       );
       return data;
-    } catch {
-      throw Object.assign(new Error("AI inference unavailable"), { status: 502 });
+    } catch (error) {
+      const failure = axios.isAxiosError(error) ? error : undefined;
+      const upstreamStatus = failure?.response?.status;
+      if (upstreamStatus === 422) throw new AiInferenceError(422);
+      console.error("Photo search service request failed", {
+        route,
+        upstreamStatus,
+        code: failure?.code,
+      });
+      throw new AiInferenceError(502);
     }
   };
 }

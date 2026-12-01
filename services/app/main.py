@@ -1,8 +1,7 @@
 """Standalone, synchronous POC inference API.
 
-Detection uses a general-purpose YOLO11 nano model until a product dataset is labeled
-and fine-tuned. Visual SKU matching comes from OpenCLIP embeddings, not YOLO classes.
-Models download their weights on first inference if not already cached.
+Detection defaults to the team's bundled YOLO26n checkpoint. OpenCLIP embeddings
+support visual SKU matching. OpenCLIP weights load on first inference.
 """
 
 import base64
@@ -10,13 +9,16 @@ import binascii
 import io
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 from pydantic import BaseModel, Field
 
 MAX_BYTES = 10 * 1024 * 1024
 Image.MAX_IMAGE_PIXELS = 20_000_000
+# Ultralytics patches Image.open to try a HEIF decoder when Pillow rejects an image.
+open_photo = Image.open
 app = FastAPI(title="Lensistry AI", version="0.1.0")
 
 
@@ -29,12 +31,9 @@ def decode_image(value: str) -> Image.Image:
         data = base64.b64decode(value, validate=True)
         if not 0 < len(data) <= MAX_BYTES:
             raise ValueError("Invalid image size")
-        image = Image.open(io.BytesIO(data))
-        if image.format not in {"JPEG", "PNG", "WEBP"}:
-            raise ValueError("Unsupported image format")
-        image.load()
-        return image.convert("RGB")
-    except (binascii.Error, ValueError, UnidentifiedImageError, OSError) as exc:
+        with open_photo(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as image:
+            return image.convert("RGB")
+    except (binascii.Error, ValueError, OSError, Image.DecompressionBombError) as exc:
         raise HTTPException(status_code=422, detail="Invalid image") from exc
 
 
@@ -53,7 +52,8 @@ def clip_model():
 def yolo_model():
     from ultralytics import YOLO
 
-    return YOLO("model/best.pt")
+    weights = os.getenv("YOLO_WEIGHTS") or str(Path(__file__).resolve().parents[1] / "model" / "best.pt")
+    return YOLO(weights), Path(weights).name
 
 
 def embed_image(image: Image.Image) -> list[float]:
@@ -91,7 +91,8 @@ def embed(body: ImagePayload) -> dict:
 def detect(body: ImagePayload) -> dict:
     image = decode_image(body.imageBase64)
     width, height = image.size
-    result = yolo_model().predict(image, conf=0.25, max_det=100, verbose=False)[0]
+    model, detector_name = yolo_model()
+    result = model.predict(image, conf=0.25, max_det=100, verbose=False)[0]
     detections = []
     for box in result.boxes:
         bounds = bounded_box(box.xyxy[0].tolist(), width, height)
@@ -106,6 +107,6 @@ def detect(body: ImagePayload) -> dict:
     return {
         "width": width,
         "height": height,
-        "detectorModel": os.getenv("YOLO_WEIGHTS", "yolo11n.pt"),
+        "detectorModel": detector_name,
         "detections": detections,
     }

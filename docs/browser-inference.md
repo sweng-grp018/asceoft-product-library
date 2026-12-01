@@ -6,7 +6,7 @@ The web app manages authentication, the SKU catalog, optional image storage, his
 
 Training and fine-tuning run independently on the team's training machine or training platform. The team's YOLO26n detector is trained on SKU-110K to locate generic products. The target browser workflow downloads a versioned exported detector, runs it against a locally selected image, crops the detected objects and passes those crops to a separate SKU-identification step. Detector class IDs are not catalog SKUs. A browser-only scan need not upload the photo. Saving a photo or scan history should be an explicit action.
 
-This is the target architecture, not an implemented model runner. The current `/detection` screen uses fixture boxes and scores even when a photo is selected. The Python prototype is optional and is not part of browser inference.
+The current Photos workspace runs analysis through Express and the optional standalone Python service when `AI_SERVICE_URL` is configured. Otherwise, the app shows an unavailable state. Browser inference is pending.
 
 ## Required model handoff
 
@@ -26,7 +26,7 @@ Use ONNX Runtime Web in a Client Component and load the runtime/model only on th
 
 Publish the model and manifest as static downloadable artifacts in object storage or a CDN, separate from server function bundles. Configure CORS, load progress, cache invalidation by version/checksum, cancellation and useful unsupported-device errors. Treat downloadable browser model weights as visible to the user.
 
-Replace fixture detections with real results only after checking tensor formats, letterbox reversal, crop coordinates, any required NMS, SKU identification and parity with Python on the same images. Measure download size, load time, inference latency and memory on representative desktop and mobile devices. Do not label uncalibrated scores as probabilities.
+Verify tensor formats, letterbox reversal, crop coordinates, any required NMS, SKU identification and parity with Python on the same images before enabling browser inference. Measure download size, load time, inference latency and memory on representative desktop and mobile devices. Do not label uncalibrated scores as probabilities.
 
 Persisted browser results must be validated and authorized by Express. Include the model/manifest version and record client inference as client-supplied data. Never grant privileges or make trusted catalog changes based only on a local prediction.
 

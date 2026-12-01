@@ -44,19 +44,19 @@ The sidebar’s **Page guide** explains what each available page does and gives 
 
 The client-aligned technology stack is:
 
-| Layer                 | Technology                                                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend/CMS          | **Next.js 16**, React 19, TypeScript 7, Tailwind CSS 4, **Radix UI** via shadcn/ui                                               |
-| Main backend          | **Node.js**, **Express 5**, TypeScript, Zod                                                                                      |
-| HTTP client           | **Axios** for web-to-API calls, presigned image uploads and optional AI service requests                                         |
-| Database              | **PostgreSQL 18**, **pgvector**, **Prisma ORM 7** and reviewed SQL migrations                                                    |
-| Authentication        | NextAuth 5 credentials CMS sessions, short-lived **JWT access tokens** for API calls, backend-enforced **RBAC**                  |
-| Images                | **S3-compatible storage** with presigned uploads (local filesystem service or optional Docker MinIO in development)              |
-| Product detector      | **YOLO26n**, trained independently on **SKU-110K**; browser integration is pending                                               |
-| Standalone AI tooling | Optional Python 3.11–3.13, **FastAPI**, **PyTorch**, **Ultralytics YOLO11**, **OpenCLIP ViT-B/32**; excluded from web deployment |
-| Browser inference     | Planned: exported **YOLO26n ONNX** detector with **ONNX Runtime Web**, followed by SKU identification from crops                 |
-| Dependency management | Bun for JavaScript workspace; uv for Python                                                                                      |
-| Tests/quality         | Node test runner, Python pytest/HTTPX, Oxlint, Oxfmt, Ruff                                                                       |
+| Layer                 | Technology                                                                                                            |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Frontend/CMS          | **Next.js 16**, React 19, TypeScript 7, Tailwind CSS 4, **Radix UI** via shadcn/ui                                    |
+| Main backend          | **Node.js**, **Express 5**, TypeScript, Zod                                                                           |
+| HTTP client           | **Axios** for web-to-API calls, presigned image uploads and optional AI service requests                              |
+| Database              | **PostgreSQL 18**, **pgvector**, **Prisma ORM 7** and reviewed SQL migrations                                         |
+| Authentication        | NextAuth 5 credentials CMS sessions, short-lived **JWT access tokens** for API calls, backend-enforced **RBAC**       |
+| Images                | **S3-compatible storage** with presigned uploads (local filesystem service or optional Docker MinIO in development)   |
+| Product detector      | **YOLO26n**, trained independently on **SKU-110K**; browser integration is pending                                    |
+| Standalone AI tooling | Optional Python 3.11–3.13, **FastAPI**, **PyTorch**, **YOLO26n**, **OpenCLIP ViT-B/32**; excluded from web deployment |
+| Browser inference     | Planned: exported **YOLO26n ONNX** detector with **ONNX Runtime Web**, followed by SKU identification from crops      |
+| Dependency management | Bun for JavaScript workspace; uv for Python                                                                           |
+| Tests/quality         | Node test runner, Python pytest/HTTPX, Oxlint, Oxfmt, Ruff                                                            |
 
 ```mermaid
 flowchart LR
@@ -65,7 +65,7 @@ flowchart LR
   E --> P[(PostgreSQL / Prisma)]
   E --> S[(S3-compatible bucket)]
   E -. Optional legacy development only .-> A[Standalone FastAPI prototype]
-  A --> Y[YOLO11 detection]
+  A --> Y[YOLO26n detection]
   A --> C[OpenCLIP embeddings]
   W -. Planned .-> B[YOLO26n browser detection]
   M[Independent training and ONNX export] -. Versioned detector .-> B
@@ -76,7 +76,7 @@ Express owns data, credential checks, privileged operations and private storage.
 
 Web and Express application code share the root `src/` directory. The Express workspace is `src/api/`, with `app.ts` for deployment, `index.ts` for local startup, `modules/` for routes, `lib/` for service clients, and `prisma/` for the schema and migrations. It has no nested `src/` directory. The optional Python prototype stays in `services/` as an independent project.
 
-The intended AI workflow is independent training → ONNX export → browser download/cache → object detection → image crops → SKU identification. Publish versioned model artifacts separately from server function bundles. The team's training work is external to this repository; no trained artifact or browser model runner is shipped here. See [the browser inference handoff](docs/browser-inference.md) and [standalone tooling setup](services/README.md).
+The intended AI workflow is independent training → ONNX export → browser download/cache → object detection → image crops → SKU identification. The standalone service includes the team's trained PyTorch checkpoint at `services/model/best.pt`. The browser still needs a versioned ONNX export and an inference runner. See [the browser inference handoff](docs/browser-inference.md) and [standalone tooling setup](services/README.md).
 
 ### Detection and SKU identification
 
@@ -88,9 +88,9 @@ Each detected object is cropped from the original image and passed to a separate
 
 **Indexing** does not fine-tune a neural network. In the separate product detail flow, administrators can upload JPEG/PNG/WebP reference photos (10 MiB each) and request indexing when the legacy service is configured. The API downloads the objects, validates image contents, and asks FastAPI for a normalized OpenCLIP image embedding per reference. Prisma stores the vector and model ID, and records `PENDING → PROCESSING → INDEXED` or `FAILED`. Indexing can be retried. PostgreSQL generates a 512-dimensional pgvector column from compatible existing and new embeddings. Matching uses exact cosine distance in PostgreSQL and ranks each product by its closest prepared photo. Existing compatible photos do not require reprocessing.
 
-**Legacy server detection** defaults to the general-purpose `yolo11n.pt` detector, independently of the team's trained YOLO26n model. Each bounding-box crop is embedded with the same OpenCLIP model and compared using cosine similarity to indexed reference embeddings. Similarity below `0.78` yields **Unknown**. This threshold is an **uncalibrated heuristic** and similarity is not a probability. The default YOLO11n has not been trained on the project's SKU labels, so detection coverage can be poor for packaging, crowded shelves or uncommon products. Manual corrections update the stored match and mark it as manually corrected.
+**Server detection** uses the team's YOLO26n checkpoint by default. Each bounding-box crop is embedded with the same OpenCLIP model and compared using cosine similarity to indexed reference embeddings. Similarity below `0.78` yields **Unknown**. This threshold is an **uncalibrated heuristic**. Manual corrections update the stored match and mark it as manually corrected.
 
-**Search by image** on `/search` embeds one uploaded JPG, PNG, or WebP (up to 3 MB) and returns up to eight distinct products with a similarity of at least `0.78`. A signed-in browsing, staff, or manager account can use it. The query photo is processed in memory. Saved shelf and product photos keep their 10 MB upload limit.
+**Search by image** on `/search` detects products in one uploaded JPG, PNG, or WebP (up to 3 MB) and matches each crop. When detection returns zero boxes, the API looks for a single match using the whole photo. A signed-in browsing, staff, or manager account can use it. The query photo is processed in memory. Saved shelf and product photos keep their 10 MB upload limit.
 
 These requests run synchronously only when an operator explicitly configures `AI_SERVICE_URL`. With no endpoint, indexing and analysis controls are disabled and the API returns 503 before reading image bytes or changing indexing state. Catalog browsing, sign-in and saved-photo management do not require AI.
 

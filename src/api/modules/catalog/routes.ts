@@ -12,7 +12,13 @@ import {
   viewUrl,
   deleteImage,
 } from "../../lib/storage.js";
-import { createAiClient, detectionResult, embeddingResult, MATCH_THRESHOLD } from "../../lib/ai.js";
+import {
+  AiInferenceError,
+  createAiClient,
+  detectionResult,
+  embeddingResult,
+  MATCH_THRESHOLD,
+} from "../../lib/ai.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "./image-matches.js";
 import type { Prisma } from "../../generated/prisma/client.js";
@@ -556,21 +562,27 @@ catalogRoutes.post(
       where: { id: product.id },
       data: { indexStatus: "PROCESSING", indexError: null },
     });
+    const storageFailure = "Check that the saved reference photos are available in storage.";
+    let failureReason = storageFailure;
     try {
       const updates: Array<{ id: string; embedding: number[]; model: string }> = [];
       for (const image of product.images) {
+        failureReason = storageFailure;
         const { bytes } = await readImage(image.objectKey);
+        failureReason = "Replace any invalid reference photos with JPG, PNG or WebP files.";
         const detectedType = await fileTypeFromBuffer(bytes);
         if (
           !detectedType ||
           detectedType.mime !== image.contentType ||
           !IMAGE_TYPES.includes(detectedType.mime as (typeof IMAGE_TYPES)[number])
         ) {
-          throw Object.assign(new Error("Invalid reference image type"), { status: 422 });
+          throw new Error("Invalid reference image type");
         }
+        failureReason = "The photo search service returned an invalid result. Try again later.";
         const result = embeddingResult.parse(await aiRequest<unknown>("/embed", bytes));
         updates.push({ id: image.id, embedding: result.embedding, model: result.model });
       }
+      failureReason = "The store could not save the prepared photos. Try again later.";
       await db.$transaction(async (tx) => {
         for (const update of updates) {
           await tx.referenceImage.update({
@@ -582,16 +594,24 @@ catalogRoutes.post(
       });
       res.json({ productId: product.id, indexedImages: updates.length, status: "INDEXED" });
     } catch (error) {
+      const message = error instanceof AiInferenceError ? error.message : failureReason;
+      if (!(error instanceof AiInferenceError)) {
+        console.error("Product photo preparation failed", {
+          productId: product.id,
+          reason: failureReason,
+          errorType: error instanceof Error ? error.name : typeof error,
+        });
+      }
       await db.product.update({
         where: { id: product.id },
         data: {
           indexStatus: "FAILED",
-          indexError: error instanceof Error ? error.message.slice(0, 300) : "Unknown error",
+          indexError: message,
         },
       });
       res
-        .status(502)
-        .json({ error: "Indexing failed; retry after checking uploaded images and AI service" });
+        .status(error instanceof AiInferenceError ? error.status : 502)
+        .json({ error: `Indexing failed. ${message}` });
     }
   },
 );
