@@ -38,11 +38,12 @@ export function AuthShell({ children }: { children: ReactNode }) {
               className="absolute size-52 rounded-full bg-white/5 ring-1 ring-white/10 xl:size-64"
             />
             <Image
-              src="/images/colorfulChips.png"
+              src="/images/colorfulChips.webp"
               alt="A colorful collection of product packaging"
               width={600}
-              height={360}
+              height={283}
               priority
+              unoptimized
               className="relative max-h-[26vh] w-full max-w-sm object-contain drop-shadow-2xl"
             />
           </div>
