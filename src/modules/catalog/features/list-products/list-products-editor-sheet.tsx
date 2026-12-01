@@ -18,8 +18,6 @@ import type { CatalogDraft, CatalogEditor, CatalogRow } from "./list-products.ty
 
 type ListProductsEditorSheetProps = {
   editor: CatalogEditor | null;
-  /** SKUs already in the catalog, so the create step can reject a duplicate. */
-  existingSkus: readonly string[];
   canManageReferenceImages: boolean;
   onClose: () => void;
   onUpdate: (id: string, draft: CatalogDraft) => void;
@@ -36,7 +34,6 @@ type ListProductsEditorSheetProps = {
  */
 export function ListProductsEditorSheet({
   editor,
-  existingSkus,
   canManageReferenceImages,
   onClose,
   onUpdate,
@@ -59,7 +56,6 @@ export function ListProductsEditorSheet({
           {editor.mode === "create" ? (
             <ListProductsCreateWizard
               key={editor.session}
-              existingSkus={existingSkus}
               canManageReferenceImages={canManageReferenceImages}
               pending={pending}
               onCreate={onCreate}

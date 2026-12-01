@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { ChevronDownIcon, FactoryIcon, QrCodeIcon } from "lucide-react";
 import { cn } from "cn";
 import {
@@ -26,7 +25,6 @@ import {
   CATEGORY_SUGGESTIONS,
   DESCRIPTION_LIMIT,
   NAME_MAX_LENGTH,
-  SKU_MAX_LENGTH,
 } from "./list-products.data";
 import {
   Field,
@@ -55,26 +53,18 @@ function errorProps(id: string, error?: string) {
   };
 }
 
-export function SkuField({
-  idPrefix,
-  value,
-  error,
-  action,
-}: Omit<FieldProps, "onChange" | "required"> & { action?: ReactNode }) {
+export function SkuField({ idPrefix, value = "" }: { idPrefix: string; value?: string }) {
   const id = `${idPrefix}-sku`;
 
   return (
-    <Field label="Product code" htmlFor={id} error={error} action={action}>
+    <Field label="Product code" htmlFor={id}>
       <div className="relative">
         <QrCodeIcon aria-hidden className={sheetLeadingIconClass} />
         <Input
           id={id}
           readOnly
-          maxLength={SKU_MAX_LENGTH}
-          autoComplete="off"
           value={value}
-          placeholder="PH-GR-0019"
-          {...errorProps(id, error)}
+          placeholder="Assigned when saved"
           className={cn(sheetFieldClass, "pl-10 font-mono")}
         />
       </div>
