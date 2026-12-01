@@ -2,6 +2,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useContext, useState } from "react";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { productSorts, type ProductSort } from "@/api/modules/catalog/product-sort";
 import {
   ArrowRight,
   ImageIcon,
@@ -32,6 +34,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { SectionTab, SectionTabsList } from "@/components/layout/section-tabs";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ImageSearchForm } from "@/modules/search/features/image-search/image-search-form";
 import { defaultHomePath } from "@/modules/auth/permissions";
 import type { CatalogRow } from "../list-products/list-products.types";
@@ -60,13 +63,21 @@ function CatalogThumbnail({ url, name }: { url: string | null; name: string }) {
 
 type PublicCatalogProps = {
   initialQuery: string;
+  sort: ProductSort;
   initialMode: "name" | "image";
   imageSearchEnabled: boolean;
-  rows: (CatalogRow & { imageUrl: string | null })[];
+  rows: CatalogRow[];
   total: number;
   page: number;
   pageSize: number;
   account?: { name: string; role: string } | null;
+};
+
+const sortLabels: Record<ProductSort, string> = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+  "name-asc": "Name A to Z",
+  "name-desc": "Name Z to A",
 };
 
 export function PublicCatalog(props: PublicCatalogProps) {
@@ -85,33 +96,44 @@ function CatalogContent({
   total,
   page,
   pageSize,
+  sort,
   account,
 }: PublicCatalogProps) {
   const [query, setQuery] = useState(initialQuery);
   const products = rows;
   const AccountIcon = !account ? LogIn : account.role === "PUBLIC" ? UserRound : LayoutDashboard;
+  function catalogUrl(q: string, page: number) {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (sort !== "newest") params.set("sort", sort);
+    if (page > 1) params.set("page", String(page));
+    return params.size ? `/search?${params}` : "/search";
+  }
   return (
     <main className="min-h-dvh bg-page">
       <header className="border-b border-line bg-background">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
+        <div className="viewport-gutter viewport-top mx-auto flex max-w-6xl items-center justify-between gap-2 pb-5 max-[380px]:flex-wrap sm:gap-4">
           <Brand href="/search" />
-          <Button asChild variant="outline" size="xl">
-            <Link
-              href={
-                account
-                  ? account.role === "PUBLIC"
-                    ? "/account"
-                    : defaultHomePath(account.role)
-                  : "/sign-in"
-              }
-            >
-              <AccountIcon data-icon="inline-start" aria-hidden />
-              {account ? (account.role === "PUBLIC" ? "Profile" : "Open workspace") : "Sign in"}
-            </Link>
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <ThemeToggle />
+            <Button asChild variant="outline" size="xl" className="max-sm:px-2">
+              <Link
+                href={
+                  account
+                    ? account.role === "PUBLIC"
+                      ? "/account"
+                      : defaultHomePath(account.role)
+                    : "/sign-in"
+                }
+              >
+                <AccountIcon data-icon="inline-start" aria-hidden />
+                {account ? (account.role === "PUBLIC" ? "Profile" : "Open workspace") : "Sign in"}
+              </Link>
+            </Button>
+          </div>
         </div>
       </header>
-      <section className="mx-auto flex max-w-6xl flex-col gap-7 px-5 py-10 sm:py-14">
+      <section className="viewport-gutter viewport-bottom mx-auto flex max-w-6xl flex-col gap-7 pt-10 sm:py-14">
         <div className="flex max-w-2xl flex-col gap-4">
           <Badge variant="secondary" className="w-fit">
             Public catalog
@@ -139,8 +161,8 @@ function CatalogContent({
             forceMount
             className="flex flex-col gap-6 data-[state=inactive]:hidden"
           >
-            <form action="/search" className="flex max-w-2xl items-end gap-3">
-              <Field className="max-w-2xl">
+            <form id="catalog-search" action="/search" className="flex max-w-2xl items-end gap-3">
+              <Field className="min-w-0 max-w-2xl">
                 <FieldLabel htmlFor="public-search" className="sr-only">
                   Find products
                 </FieldLabel>
@@ -153,7 +175,7 @@ function CatalogContent({
                     name="q"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search a name, brand, or product code…"
+                    placeholder="Name, brand, or code"
                     maxLength={150}
                   />
                   {query && (
@@ -173,11 +195,30 @@ function CatalogContent({
                 Search
               </Button>
             </form>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <p role="status" className="text-sm text-ink-muted">
                 {total} {total === 1 ? "product" : "products"}
                 {initialQuery ? ` matching “${initialQuery}”` : " available"}
               </p>
+              <div className="flex items-center gap-2">
+                <label htmlFor="catalog-sort" className="text-sm text-ink-muted">
+                  Sort by
+                </label>
+                <NativeSelect
+                  id="catalog-sort"
+                  name="sort"
+                  form="catalog-search"
+                  className="rounded-lg bg-background"
+                  defaultValue={sort}
+                  onChange={(event) => event.currentTarget.form?.requestSubmit()}
+                >
+                  {productSorts.map((value) => (
+                    <NativeSelectOption key={value} value={value}>
+                      {sortLabels[value]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {products.map((product) => (
@@ -188,7 +229,7 @@ function CatalogContent({
                   <CardHeader>
                     <CatalogThumbnail url={product.imageUrl} name={product.name} />
                     <CardDescription>
-                      {product.brand} · {product.category}
+                      {[product.brand, product.category].filter(Boolean).join(" · ")}
                     </CardDescription>
                     <CardTitle>
                       <Link
@@ -201,7 +242,7 @@ function CatalogContent({
                   </CardHeader>
                   <CardContent>
                     <p className="line-clamp-2 text-sm leading-relaxed text-ink-muted">
-                      {product.description}
+                      {product.description.trim() || "No description available."}
                     </p>
                   </CardContent>
                   <CardFooter className="mt-auto justify-between">
@@ -224,7 +265,7 @@ function CatalogContent({
                   Try a different name, brand, or product code.
                 </p>
                 <Button asChild variant="outline">
-                  <Link href="/search">Clear search</Link>
+                  <Link href={catalogUrl("", 1)}>Clear search</Link>
                 </Button>
               </div>
             )}
@@ -235,9 +276,7 @@ function CatalogContent({
                 </Button>
               ) : (
                 <Button asChild variant="outline">
-                  <Link href={`/search?q=${encodeURIComponent(initialQuery)}&page=${page - 1}`}>
-                    Previous
-                  </Link>
+                  <Link href={catalogUrl(initialQuery, page - 1)}>Previous</Link>
                 </Button>
               )}
               <p className="text-xs text-ink-muted">
@@ -249,9 +288,7 @@ function CatalogContent({
                 </Button>
               ) : (
                 <Button asChild variant="outline">
-                  <Link href={`/search?q=${encodeURIComponent(initialQuery)}&page=${page + 1}`}>
-                    Next
-                  </Link>
+                  <Link href={catalogUrl(initialQuery, page + 1)}>Next</Link>
                 </Button>
               )}
             </nav>
