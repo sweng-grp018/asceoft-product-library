@@ -18,7 +18,7 @@ export async function registerAccount(data: FormData): Promise<ActionResult> {
     await api("/auth/register", { method: "POST", data: input.data }, false);
     return {
       message:
-        "Your account is ready. Sign in to browse products. Staff access is provided by your store manager.",
+        "Your account is ready. Sign in to browse products. Staff access is provided by a workspace admin.",
     };
   } catch (error) {
     return actionError(error);

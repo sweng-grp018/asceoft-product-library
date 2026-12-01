@@ -1,11 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { CheckIcon, Pencil } from "lucide-react";
 import type { Product } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
 import { StatusToast, type ToastMessage } from "@/components/ui/status-toast";
 import {
@@ -21,7 +34,7 @@ function productDraft(product: Product): CatalogDraft {
     sku: product.sku,
     name: product.name,
     brand: product.brand ?? "",
-    category: product.category ?? "Other groceries",
+    category: product.category ?? "Uncategorized",
     description: product.description ?? "",
     status: product.indexStatus,
   };
@@ -45,12 +58,18 @@ export function ProductInformationCard({
   const formRef = useRef<HTMLFormElement>(null);
   const wasEditing = useRef(false);
   useEffect(() => {
-    if (editing) formRef.current?.querySelector<HTMLInputElement>('input[id$="-name"]')?.focus();
+    if (editing)
+      formRef.current
+        ?.querySelector<HTMLInputElement>('input[id$="-name"]')
+        ?.focus();
     else if (wasEditing.current) editRef.current?.focus();
     wasEditing.current = editing;
   }, [editing]);
 
-  function update<K extends keyof CatalogDraft>(key: K, value: CatalogDraft[K]) {
+  function update<K extends keyof CatalogDraft>(
+    key: K,
+    value: CatalogDraft[K],
+  ) {
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
@@ -77,13 +96,17 @@ export function ProductInformationCard({
   const photoMetadata = (
     <>
       <div>
-        <dt className="mb-1 text-sm leading-5 font-semibold text-ink-muted">Photo search status</dt>
+        <dt className="mb-1 text-sm leading-5 font-semibold text-ink-muted">
+          Photo search status
+        </dt>
         <dd>
           <StatusPill status={product.indexStatus} />
         </dd>
       </div>
       <div>
-        <dt className="text-sm leading-5 font-semibold text-ink-muted">Saved photos</dt>
+        <dt className="text-sm leading-5 font-semibold text-ink-muted">
+          Saved photos
+        </dt>
         <dd className="mt-1">{product.images.length}</dd>
       </div>
     </>
@@ -134,7 +157,9 @@ export function ProductInformationCard({
               className="flex flex-col gap-4"
               aria-label="Edit product"
             >
-              <p className="text-sm text-ink-muted">* Name and brand are required</p>
+              <p className="text-sm text-ink-muted">
+                * Name and brand are required
+              </p>
               <fieldset
                 disabled={pending}
                 className="flex min-w-0 flex-col gap-4 [&_input]:text-base [&_label]:text-sm [&_label]:tracking-normal [&_label]:normal-case [&_textarea]:text-base"
@@ -171,7 +196,12 @@ export function ProductInformationCard({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" variant="brand" size="xl" disabled={pending}>
+                <Button
+                  type="submit"
+                  variant="brand"
+                  size="xl"
+                  disabled={pending}
+                >
                   <CheckIcon data-icon="inline-start" />
                   {pending ? "Saving…" : "Save changes"}
                 </Button>
@@ -181,22 +211,33 @@ export function ProductInformationCard({
             <>
               <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-base leading-6 font-medium lg:grid-cols-4">
                 <div>
-                  <dt className="text-sm leading-5 font-semibold text-ink-muted">Product code</dt>
-                  <dd className="mt-1 break-words font-mono text-brand-ink">{product.sku}</dd>
+                  <dt className="text-sm leading-5 font-semibold text-ink-muted">
+                    Product code
+                  </dt>
+                  <dd className="mt-1 break-words font-mono text-brand-ink">
+                    {product.sku}
+                  </dd>
                 </div>
                 <div>
-                  <dt className="text-sm leading-5 font-semibold text-ink-muted">Category</dt>
-                  <dd className="mt-1">{product.category || "Other groceries"}</dd>
+                  <dt className="text-sm leading-5 font-semibold text-ink-muted">
+                    Category
+                  </dt>
+                  <dd className="mt-1">
+                    {product.category || "Uncategorized"}
+                  </dd>
                 </div>
                 {photoMetadata}
               </dl>
               {product.indexError && (
                 <p role="alert" className="text-sm text-destructive">
-                  The photos could not be prepared. Check the photos and try again.
+                  The photos could not be prepared. Check the photos and try
+                  again.
                 </p>
               )}
               <div className="flex min-w-0 flex-col gap-2 border-t border-line-subtle pt-4">
-                <p className="text-sm leading-5 font-semibold text-ink-muted">Description</p>
+                <p className="text-sm leading-5 font-semibold text-ink-muted">
+                  Description
+                </p>
                 <p className="whitespace-pre-wrap text-base leading-relaxed text-ink-muted [overflow-wrap:anywhere]">
                   {product.description || "No description added yet."}
                 </p>

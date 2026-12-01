@@ -21,7 +21,7 @@ Standalone AI-powered product/SKU catalog and shelf-photo identification proof o
 
 ## Overview
 
-Lensistry helps a grocery team keep product details and photos in one place. Store managers maintain products and staff accounts; staff browse products, save shelf photos and review the results of their current photo search. Visitors can browse products without signing in. A product code identifies one product and pack size.
+Lensistry helps teams keep product details and photos in one place. Workspace admins maintain products and staff accounts. Staff browse products, save shelf photos and review the results of their current photo search. Visitors can browse products without signing in. A product code identifies one product and pack size.
 
 | Page            | Current behavior                                                                                                                                                                                      |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -30,7 +30,7 @@ Lensistry helps a grocery team keep product details and photos in one place. Sto
 | Photos          | Staff and managers can save shelf photos and open the Photo search tab to find products in a saved shelf photo when analysis is configured. Managers can manage reference photos and correct matches. |
 | Staff           | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                                                                 |
 | Profile         | Reads and saves the signed-in user’s real name and email.                                                                                                                                             |
-| Browse products | Browse by name, brand, or product code without signing in. Signed-in users can search with a product photo when the embedding service is configured.                                                  |
+| Browse products | Browse by name, brand, or product code without signing in. Sort by name or date added. Signed-in users can search with a product photo when the embedding service is configured.                      |
 | Sign-up         | Creates a browsing-only account. Staff access is granted by a store manager.                                                                                                                          |
 | Password help   | Directs users to their store manager; no reset email is claimed or sent.                                                                                                                              |
 
@@ -38,7 +38,7 @@ JWT access checks re-read the user’s database role. Password changes invalidat
 
 In the workspace, **Ctrl+K** or **Command+K** opens product suggestions and page shortcuts. Recently opened suggestions stay in the current browser tab. The profile is available from the name at the bottom of the sidebar.
 
-The sidebar’s **Page guide** explains the available pages with everyday grocery examples. Its table uses the same page list as the navigation, shows only pages available to the account, and can be copied as Markdown for a review.
+The sidebar’s **Page guide** explains what each available page does and gives a practical example. You can open pages directly from the guide or copy it as Markdown. On desktop you can drag the navigation divider or resize it with the arrow keys. The app remembers your navigation width and last Photos tab in the browser. The theme starts with your device setting, and the theme button saves your preference.
 
 ## Architecture
 

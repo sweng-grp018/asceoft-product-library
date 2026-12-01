@@ -1,5 +1,7 @@
 export type Role = "ADMIN" | "STAFF" | "PUBLIC";
 
+export const workspaceAdminLabel = "Workspace admin";
+
 export type Permission =
   | "catalog:public"
   | "ai:search"
