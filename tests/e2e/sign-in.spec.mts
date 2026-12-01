@@ -8,6 +8,29 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 
+test("sign-in shows one loaded logo with the right contrast for its background", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/sign-in");
+
+  const logo = page.getByRole("link", { name: "Lensistry home" }).locator("img:visible");
+  await expect(logo).toHaveAttribute("src", "/images/lensistry-logo.webp");
+  await expect(logo).toHaveJSProperty("naturalWidth", 640);
+
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(logo).toHaveAttribute("src", "/images/lensistry-logo-inverse.webp");
+  await expect(logo).toHaveJSProperty("naturalWidth", 640);
+  await page.reload();
+  await expect(logo).toHaveAttribute("src", "/images/lensistry-logo-inverse.webp");
+
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(logo).toHaveAttribute("src", "/images/lensistry-logo-inverse.webp");
+  await expect(logo).toHaveJSProperty("naturalWidth", 640);
+});
+
 const roleLabels = {
   PUBLIC: "Product browsing account",
   STAFF: "Staff account",
