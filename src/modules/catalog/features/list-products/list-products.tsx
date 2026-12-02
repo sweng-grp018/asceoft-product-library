@@ -30,6 +30,7 @@ export function ListProducts({
   page,
   pageSize,
   initialQuery,
+  initialCreate = false,
 }: {
   canCreate: boolean;
   canEdit: boolean;
@@ -39,15 +40,26 @@ export function ListProducts({
   page: number;
   pageSize: number;
   initialQuery: string;
+  initialCreate?: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [pending, startTransition] = useTransition();
   const visibleRows = initialRows;
-  const [editor, setEditor] = useState<CatalogEditor | null>(null);
+  const [editor, setEditor] = useState<CatalogEditor | null>(() =>
+    canCreate && initialCreate ? { mode: "create", row: null, session: 1 } : null,
+  );
   const [deleteTarget, setDeleteTarget] = useState<CatalogRow | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const sessionRef = useRef(0);
+  const sessionRef = useRef(canCreate && initialCreate ? 1 : 0);
+
+  function clearCreateParam() {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("new")) return;
+    url.searchParams.delete("new");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }
 
   function openCreate() {
     if (pending) return;
@@ -71,7 +83,10 @@ export function ListProducts({
     setEditor({ mode: "edit", row, session: sessionRef.current });
   }
 
-  const closeEditor = useCallback(() => setEditor(null), []);
+  const closeEditor = useCallback(() => {
+    setEditor(null);
+    clearCreateParam();
+  }, []);
   const closeDelete = useCallback(() => setDeleteTarget(null), []);
   const dismissToast = useCallback(() => setToast(null), []);
   const clearSearch = useCallback(() => {
@@ -89,6 +104,7 @@ export function ListProducts({
       }
       setToast({ message: `${draft.name} saved.`, tone: "success" });
       setEditor(null);
+      clearCreateParam();
       router.refresh();
     });
   }
@@ -102,6 +118,7 @@ export function ListProducts({
         return;
       }
       setEditor(null);
+      clearCreateParam();
       try {
         for (const photo of photos) await uploadPhoto(photo.file, result.product.id);
         setToast({ message: `${draft.name} saved.`, tone: "success" });

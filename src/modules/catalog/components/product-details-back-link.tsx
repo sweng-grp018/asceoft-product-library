@@ -3,31 +3,43 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { photoLibraryHref } from "@/modules/repository/features/photo-library/photo-library-location";
 
 export function ProductDetailsBackLink({
   publicView,
   fromImageSearch,
-  photoLibraryPage,
+  fromPhotoSearch,
+  photoLibraryHref,
 }: {
   publicView: boolean;
   fromImageSearch: boolean;
-  photoLibraryPage?: number;
+  fromPhotoSearch?: boolean;
+  photoLibraryHref?: string;
 }) {
   const router = useRouter();
+  const useHistoryBack = fromImageSearch || Boolean(fromPhotoSearch);
   const href = fromImageSearch
     ? "/search?mode=image"
-    : photoLibraryPage
-      ? photoLibraryHref("products", photoLibraryPage)
-      : publicView
-        ? "/search"
-        : "/products";
+    : fromPhotoSearch
+      ? "/repository?tab=search&mode=lookup"
+      : photoLibraryHref
+        ? photoLibraryHref
+        : publicView
+          ? "/search"
+          : "/products";
+
+  const label = fromImageSearch
+    ? "Back to search results"
+    : fromPhotoSearch
+      ? "Back to Photo search"
+      : photoLibraryHref
+        ? "Back to Product photos"
+        : "Back to products";
 
   return (
     <Link
       href={href}
       onNavigate={(event) => {
-        if (fromImageSearch && window.history.length > 1) {
+        if (useHistoryBack && window.history.length > 1) {
           event.preventDefault();
           router.back();
         }
@@ -35,11 +47,7 @@ export function ProductDetailsBackLink({
       className="flex w-fit items-center gap-2 text-sm text-brand hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
       <ArrowLeft className="size-4" aria-hidden />
-      {fromImageSearch
-        ? "Back to search results"
-        : photoLibraryPage
-          ? "Back to Photos"
-          : "Back to products"}
+      {label}
     </Link>
   );
 }

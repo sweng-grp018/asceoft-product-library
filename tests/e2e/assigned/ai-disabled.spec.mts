@@ -37,3 +37,21 @@ test("edit panel can upload photos while preparation is unavailable", async ({ p
   await expect(sheet.getByLabel(/Product name/)).toHaveValue(`${key} revised`);
   expect((await db.product.findUniqueOrThrow({ where: { id: product.id } })).name).toBe(key);
 });
+
+test("workspace Photo search keeps both modes inline and unavailable when AI is disabled", async ({
+  page,
+}) => {
+  await page.goto("/repository?tab=search");
+  await expect(
+    page.getByText(
+      "Photo search is unavailable right now. You can still save and view shelf photos.",
+    ),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Quick photo lookup", exact: true }).click();
+  await expect(page).toHaveURL(/\/repository\?tab=search&mode=lookup$/);
+  await expect(
+    page.getByText(
+      "Photo search is unavailable right now. You can still search products by name or product code.",
+    ),
+  ).toBeVisible();
+});

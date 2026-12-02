@@ -8,21 +8,34 @@ import { ProductPhotos } from "@/modules/repository/features/photo-library/produ
 import { ShelfPhotos } from "@/modules/repository/features/photo-library/shelf-photos";
 import { PhotoSearch } from "@/modules/repository/features/shelf-analysis/photo-search";
 import {
+  parsePhotoId,
   parsePhotoPage,
+  parsePhotoSearchMode,
   parsePhotoTab,
+  parseProductPhotoQuery,
+  parseProductPhotoStatus,
   photoTabCookie,
 } from "@/modules/repository/features/photo-library/photo-library-location";
 
 export const metadata: Metadata = { title: "Photos" };
 
-type Props = { searchParams: Promise<{ tab?: string; page?: string | string[] }> };
+type Props = {
+  searchParams: Promise<{
+    tab?: string;
+    page?: string | string[];
+    q?: string | string[];
+    status?: string | string[];
+    mode?: string | string[];
+    photo?: string | string[];
+  }>;
+};
 
 export default function Photos(props: Props) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Photos"
-        description="Manage shelf and product photos, or search for products in a photo."
+        description="Save store shelf photos to scan, manage reference product photos, or search the catalog by photo."
       />
       <Suspense fallback={<PageLoading />}>
         <PhotoLibrary {...props} />
@@ -32,16 +45,25 @@ export default function Photos(props: Props) {
 }
 
 async function PhotoLibrary({ searchParams }: Props) {
-  const { tab, page } = await searchParams;
+  const { tab, page, q, status, mode, photo } = await searchParams;
   const requested = parsePhotoTab(tab);
   const active =
     requested ?? parsePhotoTab((await cookies()).get(photoTabCookie)?.value) ?? "shelf";
+  const photoId = parsePhotoId(photo);
+  const searchMode = parsePhotoSearchMode(mode, Boolean(photoId));
+
   return (
     <PhotoTabs active={active} explicit={Boolean(requested)}>
       <Suspense key={active} fallback={<PageLoading />}>
-        {active === "products" && <ProductPhotos page={parsePhotoPage(page)} />}
+        {active === "products" && (
+          <ProductPhotos
+            page={parsePhotoPage(page)}
+            query={parseProductPhotoQuery(q)}
+            status={parseProductPhotoStatus(status)}
+          />
+        )}
         {active === "shelf" && <ShelfPhotos />}
-        {active === "search" && <PhotoSearch />}
+        {active === "search" && <PhotoSearch initialMode={searchMode} initialPhotoId={photoId} />}
       </Suspense>
     </PhotoTabs>
   );

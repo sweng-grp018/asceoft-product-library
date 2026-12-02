@@ -1,16 +1,74 @@
 export type PhotoTab = "shelf" | "products" | "search";
+export type ProductPhotoStatus = "all" | "ready" | "not-ready";
+export type PhotoSearchMode = "shelf" | "lookup";
 
 export const photoTabCookie = "lensistry_photo_tab";
 
-export function parsePhotoTab(value: string | undefined): PhotoTab | undefined {
-  if (value === "shelf" || value === "products" || value === "search") return value;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function singleParam(value: string | string[] | undefined) {
+  return typeof value === "string" ? value : undefined;
+}
+
+export function parsePhotoTab(value: string | string[] | undefined): PhotoTab | undefined {
+  const param = singleParam(value);
+  if (param === "shelf" || param === "products" || param === "search") return param;
 }
 
 export function parsePhotoPage(value: string | string[] | undefined) {
-  const page = typeof value === "string" ? Number(value) : NaN;
+  const param = singleParam(value);
+  const page = param ? Number(param) : NaN;
   return Number.isInteger(page) && page >= 1 && page <= 10000 ? page : 1;
 }
 
-export function photoLibraryHref(tab: PhotoTab, page = 1) {
-  return `/repository?tab=${tab}${tab === "products" && page > 1 ? `&page=${page}` : ""}`;
+export function parseProductPhotoQuery(value: string | string[] | undefined) {
+  return (singleParam(value) ?? "").trim().slice(0, 150);
+}
+
+export function parseProductPhotoStatus(value: string | string[] | undefined): ProductPhotoStatus {
+  const param = singleParam(value);
+  if (param === "ready" || param === "not-ready") return param;
+  return "all";
+}
+
+export function parsePhotoSearchMode(
+  value: string | string[] | undefined,
+  hasPhotoId = false,
+): PhotoSearchMode {
+  if (hasPhotoId) return "shelf";
+  return singleParam(value) === "lookup" ? "lookup" : "shelf";
+}
+
+export function parsePhotoId(value: string | string[] | undefined): string | undefined {
+  const param = singleParam(value);
+  if (param && uuidPattern.test(param)) return param;
+}
+
+export type PhotoLibraryHrefOptions = {
+  page?: number;
+  q?: string;
+  status?: ProductPhotoStatus;
+  mode?: PhotoSearchMode;
+  photo?: string;
+};
+
+export function photoLibraryHref(tab: PhotoTab, options: number | PhotoLibraryHrefOptions = {}) {
+  const opts: PhotoLibraryHrefOptions = typeof options === "number" ? { page: options } : options;
+  const params = new URLSearchParams({ tab });
+
+  if (tab === "products") {
+    const q = opts.q?.trim().slice(0, 150);
+    if (q) params.set("q", q);
+    if (opts.status && opts.status !== "all") params.set("status", opts.status);
+    if (opts.page && opts.page > 1) params.set("page", String(opts.page));
+  } else if (tab === "search") {
+    if (opts.photo && uuidPattern.test(opts.photo)) {
+      params.set("mode", "shelf");
+      params.set("photo", opts.photo);
+    } else if (opts.mode === "lookup") {
+      params.set("mode", "lookup");
+    }
+  }
+
+  return `/repository?${params.toString()}`;
 }

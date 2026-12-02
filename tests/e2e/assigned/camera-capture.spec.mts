@@ -222,4 +222,27 @@ test.describe("admin product reference camera capture", () => {
     await expect(sheet.getByText("Photo saved.", { exact: true })).toBeVisible();
     expect(await db.referenceImage.count({ where: { productId: product.id } })).toBe(1);
   });
+
+  test("workspace Quick photo lookup (/repository?tab=search&mode=lookup) captures and searches inline", async ({
+    page,
+  }) => {
+    await mockCameraStream(page, "live");
+    await page.goto("/repository?tab=search&mode=lookup");
+
+    await page
+      .getByRole("tabpanel", { name: "Quick photo lookup" })
+      .getByRole("button", { name: "Take photo", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Take a product photo", exact: true });
+    await expect(dialog).toBeVisible();
+
+    await captureLiveFrame(dialog);
+    await dialog.getByRole("button", { name: "Use photo", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await expect(page.getByRole("img", { name: "Selected product photo" })).toBeVisible();
+    await page.getByRole("button", { name: "Find matching products", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Image search results" })).toBeVisible();
+    await expect(page).toHaveURL(/\/repository\?tab=search&mode=lookup$/);
+  });
 });

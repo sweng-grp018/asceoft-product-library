@@ -8,5 +8,10 @@ export function SectionTabsList(props: Omit<ComponentProps<typeof TabsList>, "cl
 }
 
 export function SectionTab(props: Omit<ComponentProps<typeof TabsTrigger>, "className">) {
-  return <TabsTrigger {...props} className="h-10 w-32 flex-none px-2 text-xs sm:w-36 sm:text-sm" />;
+  return (
+    <TabsTrigger
+      {...props}
+      className="h-10 min-w-32 flex-none px-3 text-xs sm:min-w-36 sm:text-sm"
+    />
+  );
 }

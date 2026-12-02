@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Images, LoaderCircle, Package, ScanSearch } from "lucide-react";
+import { ImagePlus, Images, LoaderCircle, Package, ScanSearch, X } from "lucide-react";
 import type { ActionResult } from "@/lib/action-result";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { CameraCapture } from "@/components/camera-capture";
 import { IMAGE_MAX_BYTES } from "@/lib/image";
 import { uploadPhoto } from "../photo-upload/upload-photo";
+import { PhotoUploadForm } from "../photo-upload/photo-upload-form";
 import { analyzeSelectedShelf, correctMatch } from "./actions";
 import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { ShelfPhotoPickerDialog, type ShelfPhotoOption } from "./shelf-photo-picker-dialog";
@@ -44,15 +45,23 @@ export function ShelfAnalysisForm({
   images,
   products,
   canCorrectMatches,
+  initialImageId,
 }: {
   images: ShelfPhotoOption[];
   products: ProductChoice[];
   canCorrectMatches: boolean;
+  initialImageId?: string;
 }) {
   const router = useRouter();
   const [capturedPhotos, setCapturedPhotos] = useState<ShelfPhotoOption[]>([]);
-  const [selectedImageId, setSelectedImageId] = useState(images[0]?.id ?? "");
+  const [selectedImageId, setSelectedImageId] = useState(
+    () =>
+      (initialImageId && images.some((image) => image.id === initialImageId)
+        ? initialImageId
+        : images[0]?.id) ?? "",
+  );
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [uploadingCapture, setUploadingCapture] = useState(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [, startAnalysis] = useTransition();
@@ -104,6 +113,7 @@ export function ShelfAnalysisForm({
       };
       setCapturedPhotos((prev) => [createdOption, ...prev]);
       setSelectedImageId(saved.imageId);
+      setUploadOpen(false);
       const data = new FormData();
       data.set("imageId", saved.imageId);
       startAnalysis(() => {
@@ -124,6 +134,37 @@ export function ShelfAnalysisForm({
 
   return (
     <div className="flex flex-col gap-5">
+      {uploadOpen && (
+        <div className="flex flex-col gap-4 rounded-xl border border-line bg-page p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-medium text-brand-ink">Upload a new shelf photo</h3>
+              <p className="text-xs text-ink-muted">
+                JPG, PNG, or WebP up to 10 MB. Saved privately to Shelf photos and selected for
+                scanning.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Close shelf upload"
+              onClick={() => setUploadOpen(false)}
+            >
+              <X aria-hidden />
+            </Button>
+          </div>
+          <PhotoUploadForm
+            inputId="search-upload-shelf-photo"
+            showCamera={false}
+            onSaved={(newImageId) => {
+              if (newImageId) setSelectedImageId(newImageId);
+              setUploadOpen(false);
+            }}
+          />
+        </div>
+      )}
+
       <form action={submit}>
         <input type="hidden" name="imageId" value={selectedImage?.id ?? ""} />
         <FieldGroup>
@@ -172,6 +213,17 @@ export function ShelfAnalysisForm({
                     <Images data-icon="inline-start" />
                     Change photo
                   </Button>
+                  {!uploadOpen && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => setUploadOpen(true)}
+                    >
+                      <ImagePlus data-icon="inline-start" />
+                      Upload new shelf photo
+                    </Button>
+                  )}
                 </div>
               </div>
             ) : (
@@ -189,16 +241,16 @@ export function ShelfAnalysisForm({
                   disabled={busy}
                   onCapture={handleCapturedShelfPhoto}
                 />
-                {allImages.length > 0 && (
+                {!uploadOpen && (
                   <Button
                     type="button"
                     variant="outline"
                     disabled={busy}
                     className="w-fit"
-                    onClick={() => setPickerOpen(true)}
+                    onClick={() => setUploadOpen(true)}
                   >
-                    <Images data-icon="inline-start" />
-                    Choose from Photos
+                    <ImagePlus data-icon="inline-start" />
+                    Upload new shelf photo
                   </Button>
                 )}
               </div>
@@ -232,6 +284,7 @@ export function ShelfAnalysisForm({
         images={allImages}
         selectedId={selectedImage?.id ?? ""}
         onSelect={setSelectedImageId}
+        onRequestUpload={() => setUploadOpen(true)}
       />
 
       {!pending && searchId && matches && (

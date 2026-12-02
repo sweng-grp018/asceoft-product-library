@@ -71,7 +71,23 @@ function formatStatusMessage(detections: ImageSearchDetection[]): string {
   return `${detections.length} ${detections.length === 1 ? "product" : "products"} detected (${matchedCount} matched, ${unknownCount} unknown)`;
 }
 
-export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signedIn: boolean }) {
+export function ImageSearchForm({
+  enabled,
+  signedIn,
+  productHref = (productId) => `/search/${productId}?from=image-search`,
+  title = "Search by image",
+  description = "Upload a photo or take one with your camera to find matching products.",
+  photoLabel = "Product photo",
+  inputId = "query-photo",
+}: {
+  enabled: boolean;
+  signedIn: boolean;
+  productHref?: (productId: string) => string;
+  title?: string;
+  description?: string;
+  photoLabel?: string;
+  inputId?: string;
+}) {
   const [result, setResult] = useState<ImageSearchState>({});
   const [submittedView, setSubmittedView] = useState<SubmittedSearchView | null>(null);
   const [pending, startSearch] = useTransition();
@@ -177,14 +193,14 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
     ? filterDetectionsByConfidence(submittedView.detections, minThreshold)
     : [];
 
+  const hintId = `${inputId}-hint`;
+
   return (
     <div className="flex flex-col gap-5">
       <Card className="w-full border-line">
         <CardHeader>
-          <CardTitle>Search by image</CardTitle>
-          <CardDescription>
-            Upload a photo or take one with your camera to find matching products.
-          </CardDescription>
+          <CardTitle>{title}</CardTitle>
+          <CardDescription>{description}</CardDescription>
         </CardHeader>
         <CardContent className="grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
           <form
@@ -225,14 +241,14 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
           >
             <FieldGroup>
               <Field data-invalid={Boolean(fileError || result.error)}>
-                <FieldLabel htmlFor="query-photo">Product photo</FieldLabel>
+                <FieldLabel htmlFor={inputId}>{photoLabel}</FieldLabel>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <PhotoFileInput
                     ref={inputRef}
-                    id="query-photo"
+                    id={inputId}
                     name="photo"
                     accept="image/jpeg,image/png,image/webp"
-                    aria-describedby="query-photo-hint"
+                    aria-describedby={hintId}
                     aria-invalid={Boolean(fileError || result.error)}
                     required={!selectedPhoto}
                     disabled={!ready || pending}
@@ -255,9 +271,7 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
                     onCapture={(file) => selectPhotoFile(file, true)}
                   />
                 </div>
-                <FieldDescription id="query-photo-hint">
-                  JPG, PNG, or WebP up to 3 MB.
-                </FieldDescription>
+                <FieldDescription id={hintId}>JPG, PNG, or WebP up to 3 MB.</FieldDescription>
                 <FieldError>{fileError ?? result.error}</FieldError>
               </Field>
               <Button
@@ -481,7 +495,7 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
                       return (
                         <li key={itemNumber}>
                           <Link
-                            href={`/search/${det.product.productId}?from=image-search`}
+                            href={productHref(det.product.productId)}
                             className="flex h-full items-center gap-4 rounded-xl border border-line bg-card p-4 hover:border-brand"
                           >
                             <MatchThumbnail url={det.product.imageUrl} name={det.product.name} />
@@ -529,7 +543,7 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
                               </div>
                             </div>
                             <Link
-                              href={`/search/${det.product.productId}?from=image-search`}
+                              href={productHref(det.product.productId)}
                               className="flex min-w-0 flex-1 items-center gap-3 rounded-lg border border-line bg-page p-2.5 transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               <MatchThumbnail url={det.product.imageUrl} name={det.product.name} />

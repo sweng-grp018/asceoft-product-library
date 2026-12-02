@@ -25,6 +25,18 @@ for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
       await expect.poll(() => db.product.count({ where: { name: key } })).toBe(1);
       await expect(page.getByRole("heading", { name: key, exact: true })).toBeVisible();
       expect((await db.product.findFirstOrThrow({ where: { name: key } })).sku).toBe(preview);
+      await expect(page).toHaveURL(/\/products\?new=1$/);
+      const sheet = page.getByRole("dialog", { name: "Add product", exact: true });
+      await expect(sheet).toBeVisible();
+      await sheet.getByLabel(/Product name/).fill(key);
+      await sheet.getByLabel(/Brand/).fill("Test");
+      await sheet.getByRole("button", { name: "Continue", exact: true }).click();
+      if (role === "ADMIN") {
+        await sheet.getByRole("button", { name: "Continue", exact: true }).click();
+      }
+      await sheet.getByRole("button", { name: "Create product", exact: true }).click();
+      await expect.poll(() => db.product.count({ where: { name: key } })).toBe(1);
+      await expect(page.getByText(`${key} saved.`, { exact: true })).toBeVisible();
     });
     test("only Admin may edit the product", async ({ page, account, key, db }) => {
       const product = await db.product.create({ data: { sku: key, name: key } });
