@@ -46,7 +46,7 @@ export async function indexProduct(productId: string): Promise<ActionResult> {
     await api(`/products/${z.uuid().parse(productId)}/index`, { method: "POST", timeout: 120000 });
     revalidatePath(`/products/${productId}`);
     revalidatePath("/repository");
-    revalidatePath("/dashboard");
+    revalidatePath("/overview");
     return { message: "Product photos are ready for search." };
   } catch (error) {
     return actionError(error);
@@ -65,7 +65,7 @@ export async function deleteReferencePhoto(
     revalidatePath(`/products/${productId}`);
     revalidatePath("/products");
     revalidatePath("/repository");
-    revalidatePath("/dashboard");
+    revalidatePath("/overview");
     return {};
   } catch (error) {
     return actionError(error);
@@ -92,7 +92,7 @@ export async function deleteReferencePhotos(
       }
     }
     if (deletedIds.length) {
-      for (const path of [`/products/${productId}`, "/products", "/repository", "/dashboard"])
+      for (const path of [`/products/${productId}`, "/products", "/repository", "/overview"])
         revalidatePath(path);
     }
     return {

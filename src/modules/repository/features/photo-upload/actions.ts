@@ -51,7 +51,7 @@ export async function finishPhoto(
   }
   for (const path of [
     "/products",
-    "/dashboard",
+    "/overview",
     "/repository",
     ...(productId ? [`/products/${productId}`] : []),
   ])

@@ -19,7 +19,7 @@ export type StorePage = {
 export const storePages: StorePage[] = [
   {
     label: "Overview",
-    href: "/dashboard",
+    href: "/overview",
     icon: LayoutDashboard,
     minRole: "ADMIN",
     purpose: "Check how many products are saved and which ones are ready for photo search.",
