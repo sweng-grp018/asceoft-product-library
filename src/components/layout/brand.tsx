@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 export function Brand({
-  href = "/dashboard",
+  href = "/overview",
   inverse = false,
 }: {
   href?: string;

@@ -58,8 +58,8 @@ export function can(role: string | null | undefined, permission: Permission): bo
 
 export function defaultHomePath(
   role: string | null | undefined,
-): "/dashboard" | "/products" | "/search" {
-  if (role === "ADMIN") return "/dashboard";
+): "/overview" | "/products" | "/search" {
+  if (role === "ADMIN") return "/overview";
   if (role === "STAFF") return "/products";
   return "/search";
 }

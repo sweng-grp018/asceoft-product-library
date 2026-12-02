@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   redirects() {
     return [
-      { source: "/", destination: "/sign-in", permanent: false },
+      { source: "/dashboard", destination: "/overview", permanent: false },
       { source: "/training", destination: "/repository?tab=products", permanent: false },
       { source: "/detection", destination: "/repository?tab=search", permanent: false },
       { source: "/history", destination: "/repository?tab=search", permanent: false },

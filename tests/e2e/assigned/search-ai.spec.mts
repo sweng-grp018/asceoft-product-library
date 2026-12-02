@@ -240,7 +240,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
         .click();
       await expect(page).toHaveURL(
         new RegExp(
-          (role === "PUBLIC" ? "/account" : role === "STAFF" ? "/products" : "/dashboard") + "$",
+          (role === "PUBLIC" ? "/account" : role === "STAFF" ? "/products" : "/overview") + "$",
         ),
       );
       await page.goBack();
