@@ -36,7 +36,7 @@ Keep web and Express application code under the root `src/` folder. For every co
 
 Use Axios for application HTTP requests and keep async/await for asynchronous work. Send JSON as Axios `data`; preserve authorization headers, upload content types and request timeouts. The AWS SDK remains responsible for S3 operations and presigning.
 
-The app targets Filipino grocery products and keeps every interface label in simple English. Product codes are called “Product code” in the UI; photo indexing is called “Prepare photos for search”. The optional grocery seed adds fictional brands and products without replacing existing data or changing accounts.
+The app targets Filipino grocery products and keeps every interface label in simple English. Product codes are called “Product code” in the UI; photo indexing is called “Prepare photos for search”. The optional grocery seed adds verified Philippine-market products and skips existing product codes. It leaves account records intact.
 
 The frontend preview mode and temporary stores are removed. Staff pages require real NextAuth sign-in and a fresh role check through Express; public registration creates browsing accounts only. Product changes, dashboard totals, staff, profiles, shelf photos and history use the API and database. Photo uploads go directly to S3 and are registered only after server-side byte and size checks. `bun run dev:local` starts the filesystem-backed local S3 development service, Express and Next.js without Docker. Keep `.local/` out of Git and deployments. Hosted storage is configured through `S3_*` settings.
 

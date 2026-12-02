@@ -1,19 +1,17 @@
 import { ListProducts } from "@/modules/catalog/features/list-products/list-products";
 import { currentAccount } from "@/modules/auth/server/viewer";
+import { can } from "@/modules/auth/server/permissions";
 import { productPage, catalogRow } from "@/modules/catalog/server/products";
 
 export const metadata: Metadata = { title: "Products" };
-type Props = { searchParams: Promise<{ q?: string; page?: string }> };
+type Props = { searchParams: Promise<{ q?: string; page?: string; new?: string }> };
 
 export default function Products(props: Props) {
   return (
     <Suspense
       fallback={
         <div className="flex flex-col gap-6">
-          <PageHeading
-            title="Products"
-            description="Keep your store’s grocery products easy to find."
-          />
+          <PageHeading title="Products" description="Find and manage products in your library." />
           <PageLoading />
         </div>
       }
@@ -30,13 +28,16 @@ async function ProductList({ searchParams }: Props) {
   const [result, account] = await Promise.all([productPage(q, page), currentAccount()]);
   return (
     <ListProducts
-      key={`${q}:${page}`}
+      key={`${q}:${page}:${params.new ?? ""}`}
       initialRows={result.products.map(catalogRow)}
       total={result.total}
       page={result.page}
       pageSize={result.pageSize}
       initialQuery={q}
-      canEdit={account?.role === "ADMIN"}
+      initialCreate={params.new === "1"}
+      canCreate={can(account?.role, "products:create")}
+      canEdit={can(account?.role, "products:edit")}
+      canManageReferenceImages={can(account?.role, "reference-images:manage")}
     />
   );
 }

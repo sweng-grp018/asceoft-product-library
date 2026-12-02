@@ -26,13 +26,13 @@ export function DashboardView({
   total,
   ready: indexed,
   name,
-  canEdit,
+  canCreate,
 }: {
   rows: CatalogRow[];
   total: number;
   ready: number;
   name: string;
-  canEdit: boolean;
+  canCreate: boolean;
 }) {
   const pending = total - indexed;
   const readyPercent = total ? Math.round((indexed / total) * 100) : 0;
@@ -40,7 +40,7 @@ export function DashboardView({
     {
       label: "Products in your library",
       value: total,
-      detail: "Saved grocery products",
+      detail: "Saved products",
       icon: Package,
     },
     {
@@ -62,9 +62,9 @@ export function DashboardView({
         <p className="text-lg font-semibold text-brand-ink">
           Welcome, {name.split(" ")[0] || "there"}.
         </p>
-        {canEdit && (
+        {canCreate && (
           <Button asChild variant="outline" size="xl">
-            <Link href="/products/new">
+            <Link href="/products?new=1">
               <Plus data-icon="inline-start" />
               Add product
             </Link>
@@ -94,7 +94,7 @@ export function DashboardView({
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 py-5">
             <div className="flex flex-col gap-1">
               <CardTitle>Library at a glance</CardTitle>
-              <CardDescription>The latest products added to your store.</CardDescription>
+              <CardDescription>Your most recently added products.</CardDescription>
             </div>
             <Button asChild variant="brand-ghost">
               <Link href="/products">
@@ -175,7 +175,7 @@ export function DashboardView({
             </CardHeader>
             <CardFooter>
               <Button asChild variant="brand-ghost">
-                <Link href="/repository">
+                <Link href="/repository?tab=shelf">
                   <ImagePlus data-icon="inline-start" />
                   View shelf photos
                 </Link>

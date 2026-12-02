@@ -6,7 +6,7 @@ import { PageHeading } from "@/components/layout/page-heading";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, type Product } from "@/lib/api";
-import { currentAccount } from "@/modules/auth/server/viewer";
+import { can, requirePermission } from "@/modules/auth/server/permissions";
 import { catalogRow } from "@/modules/catalog/server/products";
 import { DashboardView } from "@/modules/catalog/features/dashboard/dashboard";
 export const metadata: Metadata = { title: "Overview" };
@@ -20,11 +20,11 @@ export default function Dashboard() {
       />
       <section className="flex flex-wrap items-center justify-between gap-6 rounded-2xl bg-brand-strong px-6 py-7 text-white sm:px-8">
         <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Find from a photo</h2>
+          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">Photo search</h2>
           <p className="text-sm text-white/80">Look for products from a pack or shelf photo.</p>
         </div>
         <Button asChild variant="secondary" size="xl">
-          <Link href="/detection">
+          <Link href="/repository?tab=search">
             <ScanLine data-icon="inline-start" />
             Open photo search
           </Link>
@@ -49,8 +49,7 @@ export default function Dashboard() {
 }
 
 async function DashboardData() {
-  const account = await currentAccount();
-  if (!account || account.role === "PUBLIC") return null;
+  const account = await requirePermission("dashboard:view");
 
   const summary = await api<{ total: number; ready: number; recent: Product[] }>(
     "/products/summary",
@@ -61,7 +60,7 @@ async function DashboardData() {
       total={summary.total}
       ready={summary.ready}
       name={account.name}
-      canEdit={account.role === "ADMIN"}
+      canCreate={can(account.role, "products:create")}
     />
   );
 }

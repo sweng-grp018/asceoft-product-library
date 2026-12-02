@@ -40,7 +40,7 @@ export function SignUpForm() {
           Create an account.
         </h1>
         <p className="text-sm text-ink-muted">
-          Browse grocery products and keep your account details in one place.
+          Browse products and keep your account details in one place.
         </p>
       </header>
       <form action={action}>
@@ -110,7 +110,7 @@ export function SignUpForm() {
         </Link>
       </p>
       <p className="text-center text-xs leading-relaxed text-ink-muted">
-        For access to staff pages, ask your store manager to add you.
+        For access to staff pages, ask a workspace admin to add you.
       </p>
     </>
   );

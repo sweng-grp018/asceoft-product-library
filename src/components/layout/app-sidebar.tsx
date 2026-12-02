@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronRight, LogOut, Search } from "lucide-react";
+import { ChevronRight, LogOut, Search, X } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -19,22 +19,27 @@ import {
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import { Brand } from "./brand";
-import { accountPages, visibleStorePages } from "./navigation";
+import { accountPages, visibleStorePages, workspaceLabel } from "./navigation";
 import { PageGuide } from "./page-guide";
+import { defaultHomePath, workspaceAdminLabel } from "@/modules/auth/permissions";
+import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { GlobalSearchDialog } from "./global-search";
+import { WorkspaceSidebarDivider } from "./workspace-sidebar-divider";
 
 export function AppSidebar({
   role,
   logout,
   name,
   accountId,
+  sidebarWidth,
 }: {
   role: string;
   logout: () => Promise<void>;
   name: string;
   accountId: string;
+  sidebarWidth: number;
 }) {
   const pathname = usePathname();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -56,9 +61,20 @@ export function AppSidebar({
 
   return (
     <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-      <Sidebar className="border-r border-sidebar-border">
-        <SidebarHeader className="px-6 py-7">
-          <Brand />
+      <Sidebar id="workspace-navigation" className="border-r border-sidebar-border">
+        <SidebarHeader className="flex-row items-center justify-between gap-2 px-6 py-7">
+          <Brand href={defaultHomePath(role)} />
+          {isMobile && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-lg"
+              aria-label="Close navigation"
+              onClick={closeOnMobile}
+            >
+              <X aria-hidden />
+            </Button>
+          )}
         </SidebarHeader>
         <SidebarContent className="px-3">
           <SidebarGroup>
@@ -80,7 +96,7 @@ export function AppSidebar({
             </SidebarMenu>
           </SidebarGroup>
           <SidebarGroup>
-            <SidebarGroupLabel>Store</SidebarGroupLabel>
+            <SidebarGroupLabel>{workspaceLabel}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu className="gap-1">
                 {navigation.map(({ label, href, icon: Icon }) => (
@@ -88,7 +104,7 @@ export function AppSidebar({
                     <SidebarMenuButton
                       asChild
                       isActive={pathname === href || pathname.startsWith(`${href}/`)}
-                      className="h-10 gap-3"
+                      className="h-10 gap-3 px-3"
                       tooltip={label}
                     >
                       <Link
@@ -114,7 +130,7 @@ export function AppSidebar({
               .filter(({ href }) => href !== "/profile")
               .map(({ label, href, icon: Icon }) => (
                 <SidebarMenuItem key={href}>
-                  <SidebarMenuButton asChild isActive={pathname === href} className="h-9">
+                  <SidebarMenuButton asChild isActive={pathname === href} className="h-9 px-3">
                     <Link href={href} onClick={closeOnMobile}>
                       <Icon aria-hidden />
                       <span>{label}</span>
@@ -141,7 +157,7 @@ export function AppSidebar({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{name}</p>
                     <p className="truncate text-[11px] text-ink-muted">
-                      {role === "ADMIN" ? "Store manager" : "Staff"}
+                      {role === "ADMIN" ? workspaceAdminLabel : "Staff"}
                     </p>
                   </div>
                   <ChevronRight aria-hidden />
@@ -164,6 +180,7 @@ export function AppSidebar({
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarFooter>
+        <WorkspaceSidebarDivider initialWidth={sidebarWidth} />
       </Sidebar>
       <GlobalSearchDialog
         role={role}

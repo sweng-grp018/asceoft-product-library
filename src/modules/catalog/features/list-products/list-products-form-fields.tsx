@@ -1,10 +1,23 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { FactoryIcon, QrCodeIcon } from "lucide-react";
+import { ChevronDownIcon, FactoryIcon, QrCodeIcon } from "lucide-react";
 import { cn } from "cn";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
+import type { CatalogDraft } from "./list-products.types";
 import {
   BRAND_MAX_LENGTH,
   BRAND_SUGGESTIONS,
@@ -12,7 +25,6 @@ import {
   CATEGORY_SUGGESTIONS,
   DESCRIPTION_LIMIT,
   NAME_MAX_LENGTH,
-  SKU_MAX_LENGTH,
 } from "./list-products.data";
 import {
   Field,
@@ -41,26 +53,18 @@ function errorProps(id: string, error?: string) {
   };
 }
 
-export function SkuField({
-  idPrefix,
-  value,
-  error,
-  action,
-}: Omit<FieldProps, "onChange" | "required"> & { action?: ReactNode }) {
+export function SkuField({ idPrefix, value = "" }: { idPrefix: string; value?: string }) {
   const id = `${idPrefix}-sku`;
 
   return (
-    <Field label="Product code" htmlFor={id} error={error} action={action}>
+    <Field label="Product code" htmlFor={id}>
       <div className="relative">
         <QrCodeIcon aria-hidden className={sheetLeadingIconClass} />
         <Input
           id={id}
           readOnly
-          maxLength={SKU_MAX_LENGTH}
-          autoComplete="off"
           value={value}
-          placeholder="PH-GR-0019"
-          {...errorProps(id, error)}
+          placeholder="Assigned when saved"
           className={cn(sheetFieldClass, "pl-10 font-mono")}
         />
       </div>
@@ -83,7 +87,7 @@ export function BrandField({ idPrefix, value, onChange, error, required }: Field
           autoComplete="off"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Isla Pantry"
+          placeholder="UFC"
           required={required}
           {...errorProps(id, error)}
           className={cn(sheetFieldClass, "pl-10")}
@@ -119,27 +123,37 @@ export function NameField({ idPrefix, value, onChange, error, required }: FieldP
 
 export function CategoryField({ idPrefix, value, onChange }: FieldProps) {
   const id = `${idPrefix}-category`;
-  const listId = `${idPrefix}-category-options`;
 
   return (
     <Field label="Category" htmlFor={id}>
-      <>
-        <Input
+      <InputGroup className="h-11 border-line bg-card">
+        <InputGroupInput
           id={id}
-          list={listId}
           maxLength={CATEGORY_MAX_LENGTH}
           autoComplete="off"
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Canned goods"
-          className={sheetFieldClass}
         />
-        <datalist id={listId}>
-          {CATEGORY_SUGGESTIONS.map((category) => (
-            <option key={category} value={category} />
-          ))}
-        </datalist>
-      </>
+        <InputGroupAddon align="inline-end">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <InputGroupButton size="icon-sm" aria-label="Choose a category">
+                <ChevronDownIcon aria-hidden />
+              </InputGroupButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-auto min-w-44">
+              <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+                {CATEGORY_SUGGESTIONS.map((category) => (
+                  <DropdownMenuRadioItem key={category} value={category}>
+                    {category}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </InputGroupAddon>
+      </InputGroup>
     </Field>
   );
 }
@@ -159,5 +173,51 @@ export function DescriptionField({ idPrefix, value, onChange }: FieldProps) {
         className={sheetTextareaClass}
       />
     </Field>
+  );
+}
+
+export function CatalogEditFields({
+  idPrefix,
+  draft,
+  onChange,
+  showDescription = true,
+}: {
+  idPrefix: string;
+  draft: CatalogDraft;
+  onChange: <K extends keyof CatalogDraft>(key: K, value: CatalogDraft[K]) => void;
+  showDescription?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SkuField idPrefix={idPrefix} value={draft.sku} />
+        <BrandField
+          idPrefix={idPrefix}
+          value={draft.brand}
+          onChange={(value) => onChange("brand", value)}
+          required
+        />
+      </div>
+      <NameField
+        idPrefix={idPrefix}
+        value={draft.name}
+        onChange={(value) => onChange("name", value)}
+        required
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CategoryField
+          idPrefix={idPrefix}
+          value={draft.category}
+          onChange={(value) => onChange("category", value)}
+        />
+      </div>
+      {showDescription && (
+        <DescriptionField
+          idPrefix={idPrefix}
+          value={draft.description}
+          onChange={(value) => onChange("description", value)}
+        />
+      )}
+    </div>
   );
 }

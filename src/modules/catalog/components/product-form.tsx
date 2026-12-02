@@ -37,7 +37,7 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
       </Link>
       <PageHeading
         title={title}
-        description="Keep the details your team needs to find the right grocery product."
+        description="Keep the details your team needs to find the right product."
       />
       <Card className="border-line">
         <CardHeader>
@@ -71,7 +71,14 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
                       required={key === "name"}
                       maxLength={key === "name" ? 200 : 100}
                       defaultValue={product?.[key] ?? ""}
-                      placeholder={key === "sku" ? "Assigned when saved" : undefined}
+                      placeholder={
+                        {
+                          sku: "Assigned when saved",
+                          name: "Jasmine Rice 5 kg",
+                          brand: "Jolly",
+                          category: "Rice & grains",
+                        }[key]
+                      }
                     />
                   </Field>
                 ))}

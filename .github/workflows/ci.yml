@@ -99,6 +99,94 @@ jobs:
       - run: bun run db:generate
       - run: bun run build
 
+  playwright-qa-tests:
+    name: Playwright (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: accounts-and-browsing
+            args: --project=accounts --project=browsing --project=ai-disabled
+          - suite: workflows-1
+            args: --project=workflows --shard=1/2
+          - suite: workflows-2
+            args: --project=workflows --shard=2/2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container:
+      # Match the Playwright version resolved in bun.lock.
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --ipc=host
+    env:
+      QA_DATABASE_URL: "postgresql://lensistry:lensistry@postgres:5432/lensistry_qa"
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg18-trixie
+        env:
+          POSTGRES_USER: lensistry
+          POSTGRES_PASSWORD: lensistry
+          POSTGRES_DB: lensistry_qa
+        options: >-
+          --health-cmd "pg_isready -U lensistry -d lensistry_qa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Cache installed QA dependencies
+        id: qa-deps
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            .local/qa-bun
+            node_modules
+            src/api/node_modules
+          key: qa-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'src/api/package.json', '.github/workflows/ci.yml') }}
+      - name: Install QA dependencies
+        if: steps.qa-deps.outputs.cache-hit != 'true'
+        run: |
+          bun_package=$(node -p "require('./package.json').packageManager")
+          npm install --global --allow-scripts=bun --prefix "$GITHUB_WORKSPACE/.local/qa-bun" "$bun_package"
+          .local/qa-bun/bin/bun install --frozen-lockfile
+      - name: Add Bun to PATH
+        run: echo "$GITHUB_WORKSPACE/.local/qa-bun/bin" >> "$GITHUB_PATH"
+      - name: Run Playwright tests
+        id: qa
+        env:
+          QA_ARGS: ${{ matrix.args }}
+        run: |
+          read -r -a test_args <<< "$QA_ARGS"
+          bun run test:qa "${test_args[@]}"
+      - name: Upload Playwright report
+        if: ${{ !cancelled() && steps.qa.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report-${{ matrix.suite }}
+          path: |
+            .local/qa-report/
+            .local/qa-setup/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: error
+
+  playwright-qa:
+    name: Playwright QA
+    needs: playwright-qa-tests
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all Playwright jobs to pass
+        env:
+          QA_RESULT: ${{ needs.playwright-qa-tests.result }}
+        run: |
+          if [[ "$QA_RESULT" != "success" ]]; then
+            echo "::error::Playwright tests failed, were cancelled or were skipped."
+            exit 1
+          fi
+
   ci-gate:
     name: CI Gate
     needs: [lint, format, typecheck, api-tests, build]

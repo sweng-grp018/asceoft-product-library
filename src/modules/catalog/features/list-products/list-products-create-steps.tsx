@@ -7,13 +7,13 @@ import {
   ImageUpIcon,
   ImagesIcon,
   PencilIcon,
-  RefreshCwIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
   XIcon,
 } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { CameraCapture } from "@/components/camera-capture";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PHOTO_LIMIT, PHOTO_MAX_BYTES, PHOTO_TYPES, SUGGESTED_ANGLES } from "./list-products.data";
@@ -36,12 +36,10 @@ export function CreateMetadataStep({
   draft,
   errors,
   onChange,
-  onGenerateSku,
 }: {
   draft: CatalogDraft;
   errors: CatalogDraftErrors;
   onChange: <K extends keyof CatalogDraft>(key: K, value: CatalogDraft[K]) => void;
-  onGenerateSku: () => void;
 }) {
   return (
     <section className="flex flex-col gap-5">
@@ -53,23 +51,7 @@ export function CreateMetadataStep({
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SkuField
-          idPrefix="create-product"
-          value={draft.sku}
-          error={errors.sku}
-          action={
-            <Button
-              type="button"
-              variant="link"
-              size="xs"
-              onClick={onGenerateSku}
-              className="h-auto gap-1 p-0 text-[11px] font-semibold text-brand"
-            >
-              <RefreshCwIcon aria-hidden data-icon="inline-start" />
-              Generate new code
-            </Button>
-          }
-        />
+        <SkuField idPrefix="create-product" />
 
         <BrandField
           idPrefix="create-product"
@@ -134,10 +116,29 @@ export function CreatePhotosStep({
       />
 
       <p className="text-xs leading-relaxed text-ink-muted">
-        Choose clear photos of the pack. Your selected photos are saved when you create the product.
+        Choose clear photos of the pack or take them with your camera. Your selected photos are
+        saved when you create the product.
       </p>
 
       <PhotoDropzone isFull={isFull} onAddFiles={onAddFiles} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-subtle bg-card px-4 py-3">
+        <span className="text-xs text-ink-muted">
+          Using a phone or webcam? Snap the product directly.
+        </span>
+        <CameraCapture
+          label="Take photo"
+          confirmLabel="Add photo"
+          title="Take a product reference photo"
+          description="Snap a clear photo of the pack. You can stage up to 5 photos before creating the product."
+          maxBytes={PHOTO_MAX_BYTES}
+          maxDimension={1920}
+          filenamePrefix="reference-photo"
+          size="default"
+          disabled={isFull}
+          onCapture={(file) => onAddFiles([file])}
+        />
+      </div>
 
       {rejections.length ? (
         <ul
@@ -281,17 +282,21 @@ function PhotoDropzone({
 
 export function CreateReviewStep({
   draft,
+  stepNumber,
+  canManageReferenceImages,
   photoCount,
   onEdit,
 }: {
   draft: CatalogDraft;
+  stepNumber: number;
+  canManageReferenceImages: boolean;
   photoCount: number;
   onEdit: () => void;
 }) {
   return (
     <section className="flex flex-col gap-5">
       <StepHeading
-        index={3}
+        index={stepNumber}
         icon={SparklesIcon}
         title="Review"
         hint="Check the details before saving"
@@ -299,21 +304,21 @@ export function CreateReviewStep({
 
       <div className="overflow-hidden rounded-xl border border-line bg-card">
         <dl className="divide-y divide-line-subtle">
-          <ReviewRow label="Product code">
-            <span className="font-mono text-[13px] font-semibold text-brand">{draft.sku}</span>
-          </ReviewRow>
+          <ReviewRow label="Product code">Assigned when saved</ReviewRow>
           <ReviewRow label="Product name">{draft.name || "—"}</ReviewRow>
           <ReviewRow label="Brand">{draft.brand || "—"}</ReviewRow>
-          <ReviewRow label="Category">{draft.category || "Other groceries"}</ReviewRow>
+          <ReviewRow label="Category">{draft.category || "Uncategorized"}</ReviewRow>
           <ReviewRow label="Description">
             <span className="line-clamp-2">{draft.description || "—"}</span>
           </ReviewRow>
           <ReviewRow label="Status">
             <StatusPill status="PENDING" />
           </ReviewRow>
-          <ReviewRow label="Photos">
-            {photoCount ? `${photoCount} selected · ready to save` : "None selected"}
-          </ReviewRow>
+          {canManageReferenceImages ? (
+            <ReviewRow label="Photos">
+              {photoCount ? `${photoCount} selected · ready to save` : "None selected"}
+            </ReviewRow>
+          ) : null}
         </dl>
 
         <div className="border-t border-line-subtle px-3 py-2">
@@ -334,15 +339,21 @@ export function CreateReviewStep({
             title="Your product is saved"
             body="Your team can find the product by its name, brand, or product code."
           />
-          <NextStep
-            icon={ImageUpIcon}
-            title="Your selected photos are saved"
-            body="Clear photos help your team recognize the pack. You can add more from the product page."
-          />
+          {canManageReferenceImages ? (
+            <NextStep
+              icon={ImageUpIcon}
+              title="Your selected photos are saved"
+              body="Clear photos help your team recognize the pack. You can add more from the product page."
+            />
+          ) : null}
           <NextStep
             icon={SparklesIcon}
             title="Photo search needs prepared photos"
-            body="When photo search is connected, your store manager can prepare these photos for matching."
+            body={
+              canManageReferenceImages
+                ? "When photo search is connected, a workspace admin can prepare these photos for matching."
+                : "A workspace admin can add reference photos and prepare this product for photo search."
+            }
           />
         </ol>
       </div>

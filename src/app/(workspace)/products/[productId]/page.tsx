@@ -2,17 +2,35 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { api, type Product } from "@/lib/api";
 import { currentAccount } from "@/modules/auth/server/viewer";
+import { can } from "@/modules/auth/server/permissions";
 import { ProductDetailsView } from "@/modules/catalog/components/product-details";
 import { PageLoading } from "@/components/layout/page-loading";
-async function Details({ params }: { params: Promise<{ productId: string }> }) {
-  const { productId } = await params;
+import {
+  parsePhotoPage,
+  parseProductPhotoQuery,
+  parseProductPhotoStatus,
+  photoLibraryHref,
+} from "@/modules/repository/features/photo-library/photo-library-location";
+
+type Props = {
+  params: Promise<{ productId: string }>;
+  searchParams: Promise<{
+    from?: string;
+    page?: string | string[];
+    q?: string | string[];
+    status?: string | string[];
+  }>;
+};
+
+async function Details({ params, searchParams }: Props) {
+  const [{ productId }, { from, page, q, status }] = await Promise.all([params, searchParams]);
   try {
     const [result, account, photoResult] = await Promise.all([
-      api<{ product: Product; serverInferenceEnabled: boolean }>(
-        `/products/${encodeURIComponent(productId)}`,
-        {},
-        false,
-      ),
+      api<{
+        product: Product;
+        catalogImageUrl: string | null;
+        serverInferenceEnabled: boolean;
+      }>(`/products/${encodeURIComponent(productId)}`, {}, false),
       currentAccount(),
       api<{ images: { id: string; url: string }[] }>(
         `/products/${encodeURIComponent(productId)}/images`,
@@ -22,8 +40,20 @@ async function Details({ params }: { params: Promise<{ productId: string }> }) {
       <ProductDetailsView
         product={result.product}
         photos={photoResult.images}
-        canEdit={account?.role === "ADMIN"}
-        canPrepare={result.serverInferenceEnabled}
+        catalogImageUrl={result.catalogImageUrl}
+        fromPhotoSearch={from === "photo-search"}
+        photoLibraryHref={
+          from === "photos"
+            ? photoLibraryHref("products", {
+                page: parsePhotoPage(page),
+                q: parseProductPhotoQuery(q),
+                status: parseProductPhotoStatus(status),
+              })
+            : undefined
+        }
+        canEdit={can(account?.role, "products:edit")}
+        canManageReferenceImages={can(account?.role, "reference-images:manage")}
+        canPrepare={result.serverInferenceEnabled && can(account?.role, "indexing:run")}
       />
     );
   } catch (error) {
@@ -32,7 +62,7 @@ async function Details({ params }: { params: Promise<{ productId: string }> }) {
     throw error;
   }
 }
-export default function ProductDetails(props: { params: Promise<{ productId: string }> }) {
+export default function ProductDetails(props: Props) {
   return (
     <Suspense fallback={<PageLoading />}>
       <Details {...props} />

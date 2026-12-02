@@ -1,21 +1,41 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { PageHeading } from "@/components/layout/page-heading";
 import { PageLoading } from "@/components/layout/page-loading";
 import { PhotoTabs } from "@/modules/repository/features/photo-library/photo-tabs";
 import { ProductPhotos } from "@/modules/repository/features/photo-library/product-photos";
 import { ShelfPhotos } from "@/modules/repository/features/photo-library/shelf-photos";
+import { PhotoSearch } from "@/modules/repository/features/shelf-analysis/photo-search";
+import {
+  parsePhotoId,
+  parsePhotoPage,
+  parsePhotoSearchMode,
+  parsePhotoTab,
+  parseProductPhotoQuery,
+  parseProductPhotoStatus,
+  photoTabCookie,
+} from "@/modules/repository/features/photo-library/photo-library-location";
 
 export const metadata: Metadata = { title: "Photos" };
 
-type Props = { searchParams: Promise<{ tab?: string }> };
+type Props = {
+  searchParams: Promise<{
+    tab?: string;
+    page?: string | string[];
+    q?: string | string[];
+    status?: string | string[];
+    mode?: string | string[];
+    photo?: string | string[];
+  }>;
+};
 
 export default function Photos(props: Props) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Photos"
-        description="Save shelf photos and prepare product photos for search."
+        description="Save store shelf photos to scan, manage reference product photos, or search the catalog by photo."
       />
       <Suspense fallback={<PageLoading />}>
         <PhotoLibrary {...props} />
@@ -25,12 +45,25 @@ export default function Photos(props: Props) {
 }
 
 async function PhotoLibrary({ searchParams }: Props) {
-  const { tab } = await searchParams;
-  const active = tab === "products" ? "products" : "shelf";
+  const { tab, page, q, status, mode, photo } = await searchParams;
+  const requested = parsePhotoTab(tab);
+  const active =
+    requested ?? parsePhotoTab((await cookies()).get(photoTabCookie)?.value) ?? "shelf";
+  const photoId = parsePhotoId(photo);
+  const searchMode = parsePhotoSearchMode(mode, Boolean(photoId));
+
   return (
-    <PhotoTabs active={active}>
+    <PhotoTabs active={active} explicit={Boolean(requested)}>
       <Suspense key={active} fallback={<PageLoading />}>
-        {active === "products" ? <ProductPhotos /> : <ShelfPhotos />}
+        {active === "products" && (
+          <ProductPhotos
+            page={parsePhotoPage(page)}
+            query={parseProductPhotoQuery(q)}
+            status={parseProductPhotoStatus(status)}
+          />
+        )}
+        {active === "shelf" && <ShelfPhotos />}
+        {active === "search" && <PhotoSearch initialMode={searchMode} initialPhotoId={photoId} />}
       </Suspense>
     </PhotoTabs>
   );

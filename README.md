@@ -2,7 +2,12 @@
 
 <div align="center">
 
-# Lensistry
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/images/lensistry-logo-inverse.png">
+    <img src="public/images/lensistry-logo.png" alt="Lensistry" width="420">
+  </picture>
+</h1>
 
 **See it. Search it. Know it.**
 
@@ -12,29 +17,30 @@ Standalone AI-powered product/SKU catalog and shelf-photo identification proof o
 
 </div>
 
-> **Implementation status:** The app uses real NextAuth accounts, an Express API and PostgreSQL through Prisma. The frontend preview mode and its temporary stores have been removed. The grocery dataset contains 18 fictional products and brands suited to stores in the Philippines; all interface text stays in English. Photo uploads use private S3-compatible storage. Photo recognition stays unavailable until an explicit analysis service is connected. The trained browser detector and email-based password recovery are not shipped.
+> **Implementation status:** The app uses real NextAuth accounts, an Express API and PostgreSQL through Prisma. The frontend preview mode and its temporary stores have been removed. The grocery dataset contains 23 verified Philippine-market products with pack-specific catalog images. Interface text stays in English. Photo uploads use private S3-compatible storage. Photo recognition stays unavailable until an explicit analysis service is connected. The trained browser detector and email-based password recovery are not shipped.
 
 ## Overview
 
-Lensistry helps a grocery team keep product details and photos in one place. Store managers maintain products and staff accounts; staff browse products, save shelf photos and review the results of their current photo search. Visitors can browse products without signing in. A product code identifies one product and pack size.
+Lensistry helps teams keep product details and photos in one place. Workspace admins maintain products and staff accounts. Staff browse products, save shelf photos and review the results of their current photo search. Visitors can browse products without signing in. A product code identifies one product and pack size.
 
-| Page              | Current behavior                                                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview          | Counts and recent products come from PostgreSQL.                                                                                                                    |
-| Products          | Search, pagination, create, edit and delete use the API and persist after reload. Only managers can change product details. Product codes are read-only in the app. |
-| Find from a photo | Finds products in a saved shelf photo when the optional analysis service is configured. Results and manual corrections are available in the current search.         |
-| Photos            | Shelf photos can be uploaded to private S3 storage and deleted by managers. The Product photos tab shows which products have photos ready for image search.         |
-| Staff             | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                               |
-| Profile           | Reads and saves the signed-in user’s real name and email.                                                                                                           |
-| Browse products   | Browse by name, brand, or product code without signing in. Signed-in users can search with a product photo when the embedding service is configured.                |
-| Sign-up           | Creates a browsing-only account. Staff access is granted by a store manager.                                                                                        |
-| Password help     | Directs users to their store manager; no reset email is claimed or sent.                                                                                            |
+| Page            | Current behavior                                                                                                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Overview        | Counts and recent products come from PostgreSQL. Available to store managers only.                                                                                                                     |
+| Products        | Search, pagination, create, edit and delete use the API and persist after reload. Staff and managers can add products; only managers can edit or remove them. The API assigns and locks product codes. |
+| Photos          | Staff and managers can save shelf photos and open the Photo search tab to find products in a saved shelf photo when analysis is configured. Managers can manage reference photos and correct matches.  |
+| Staff           | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                                                                  |
+| Profile         | Reads and saves the signed-in user’s real name and email.                                                                                                                                              |
+| Browse products | Browse by name, brand, or product code without signing in. Sort by name or date added. Signed-in users can search with a product photo when the embedding service is configured.                       |
+| Sign-up         | Creates a browsing-only account. Staff access is granted by a store manager.                                                                                                                           |
+| Password help   | Directs users to their store manager; no reset email is claimed or sent.                                                                                                                               |
 
 JWT access checks re-read the user’s database role. Password changes invalidate older API tokens. No preview identity or browser-only role can grant access to store data.
 
 In the workspace, **Ctrl+K** or **Command+K** opens product suggestions and page shortcuts. Recently opened suggestions stay in the current browser tab. The profile is available from the name at the bottom of the sidebar.
 
-The sidebar’s **Page guide** explains the available pages with everyday grocery examples. Its table uses the same page list as the navigation, shows only pages available to the account, and can be copied as Markdown for a review.
+The sidebar’s **Page guide** explains what each available page does and gives a practical example. You can open pages directly from the guide or copy it as Markdown. On desktop you can drag the navigation divider or resize it with the arrow keys. The app remembers your navigation width and last Photos tab in the browser. The theme starts with your device setting, and the theme button saves your preference.
+
+The **Product photos** tab shows photo previews on paginated cards. Open a card to see its full gallery.
 
 ## Architecture
 
@@ -99,7 +105,11 @@ These requests run synchronously only when an operator explicitly configures `AI
 3. For the local filesystem-backed S3 service, use `S3_ENDPOINT=http://localhost:9000`, `S3_BUCKET=lensistry` and the local access key and secret `S3RVER`. `WEB_ORIGIN` sets the allowed browser origin. This development service binds only to `127.0.0.1`, requires signed requests, and keeps files in the git-ignored `.local/storage/` directory after restart. It is not a hosted storage service.
 4. Run `bun run dev:all` (or `bun run dev:local`) to start storage, Express and Next.js together without Docker. This uses the PostgreSQL database configured in `.env`; it does not start a database, run migrations or seed data. Individual commands are `bun run dev:storage`, `bun run dev:api` and `bun run dev`.
 5. Open `/sign-in` and use a real account. The verified existing database already contains a store-manager account; do not reset it merely to run the app. For a new database, follow the reviewed migration and admin setup below.
-6. After verifying the target database, run `bun run db:seed-groceries` to add the 18 fictional groceries. This command skips existing product codes and never changes accounts, existing products, photos, history or photo readiness.
+6. After verifying the target database, run `bun run db:seed-groceries` to add metadata for the 23 Philippine-market groceries. The seed skips existing product codes and leaves account and photo records intact.
+
+After applying the migrations, run `bun run db:backfill-catalog` to preview the import. On a verified database and storage bucket, `bun run db:backfill-catalog --apply` updates the matched legacy names, brands and descriptions and stores the catalog images in S3. The import preserves product codes, record IDs and search history. It accepts a repeat run after a failure. Source listings and image URLs are recorded alongside each product code in [the catalog source list](src/api/scripts/catalog-sources.json).
+
+Product browsing uses catalog images. Photo search uses the separate reference photo collection. For a reviewed import, `--archive-references <file>` accepts a JSON array of reference photo IDs to archive. Archiving preserves the original files and stored metadata and takes the photos out of the active gallery and matching. `--image-directory <dir>` can use locally reviewed WebP files named by product code.
 
 The launcher checks required settings and ports before starting services. Running `bun run dev:all` again while it is active prints the app URL and exits successfully. Stop the original command with Ctrl+C to stop all three services before restarting. If another program occupies a required port, the launcher explains which setting to change and leaves that program running. Stale launcher locks are cleared automatically. Hosted or separately managed S3 storage is used directly; the local storage process starts only for localhost endpoints with the `S3RVER` credentials.
 
@@ -149,34 +159,38 @@ Configure the database, S3, authentication and JWT settings in Vercel for each e
 
 Run `bun run dev:vercel -L` from the repository root for local-only Vercel testing. It installs the Bun workspace once before starting the two Node services, avoiding concurrent installers racing on `node_modules`. Omit `-L` to use a linked Vercel project. Python is not required.
 
-Remove any previously configured `AI_SERVICE_URL` from the hosted project to keep legacy server inference disabled, then redeploy this configuration. Existing deployments do not change until redeployed. Removing the Python service addresses its oversized bundle; the web deployment still needs verification. Browser-to-storage photo uploads avoid sending photo bytes through Next.js Server Actions. The API verifies image signatures and the 10 MiB size limit before registering a completed upload.
+Remove any previously configured `AI_SERVICE_URL` from the hosted project to keep legacy server inference disabled, then redeploy this configuration. Existing deployments do not change until redeployed. To temporarily connect a deployed `api` service to a local machine running the legacy Python AI prototype, see the Cloudflare Tunnel instructions in [standalone tooling setup](services/README.md#connecting-a-deployed-api-via-cloudflare-tunnel); `cloudflared` only needs to be installed and run on the machine hosting the AI service, not in this repository. Removing the Python service addresses its oversized bundle; the web deployment still needs verification. Browser-to-storage photo uploads avoid sending photo bytes through Next.js Server Actions. The API verifies image signatures and the 10 MiB size limit before registering a completed upload.
 
 ## API contracts
 
 Express provides JSON endpoints, with Zod validation and role checks at the backend:
 
-| Method            | Path                                   | Role                                        |
-| ----------------- | -------------------------------------- | ------------------------------------------- |
-| POST              | `/auth/register`                       | Public; creates browsing accounts only      |
-| GET/PATCH         | `/auth/me`                             | Signed-in; own profile                      |
-| GET               | `/auth/users`                          | Manager                                     |
-| PATCH             | `/auth/users/:id/password`             | Manager; staff password reset               |
-| POST              | `/auth/login`                          | Public credential exchange (rate limited)   |
-| POST              | `/auth/users`                          | Admin                                       |
-| GET               | `/products`, `/products/:id`           | Public                                      |
-| GET               | `/products/image-search/status`        | Public                                      |
-| POST              | `/products/image-search`               | Signed-in; transient product-photo matching |
-| POST/PATCH/DELETE | `/products`, `/products/:id`           | Admin                                       |
-| POST              | `/products/:id/images`                 | Admin; returns a presigned S3 PUT URL       |
-| POST              | `/products/:id/images/complete`        | Admin; validates and records a photo        |
-| GET               | `/products/:id/images`                 | Staff/admin; private photo links            |
-| POST              | `/products/:id/index`                  | Admin; synchronous reference embedding      |
-| GET/POST          | `/repository`                          | Staff/admin                                 |
-| POST              | `/repository/:id/complete`             | Staff/admin; validates and records a photo  |
-| DELETE            | `/repository/:id`                      | Admin                                       |
-| POST              | `/repository/:id/analyze`              | Staff/admin; YOLO and matching              |
-| GET               | `/repository/searches/recent`          | Signed-in staff/admin; own searches         |
-| PATCH             | `/repository/searches/:id/matches/:id` | Search owner or admin; manual correction    |
+| Method       | Path                                   | Role                                        |
+| ------------ | -------------------------------------- | ------------------------------------------- |
+| POST         | `/auth/register`                       | Public; creates browsing accounts only      |
+| GET/PATCH    | `/auth/me`                             | Signed-in; own profile                      |
+| GET          | `/auth/users`                          | Admin                                       |
+| PATCH        | `/auth/users/:id/password`             | Admin; staff password reset                 |
+| POST         | `/auth/login`                          | Public credential exchange (rate limited)   |
+| POST         | `/auth/users`                          | Admin                                       |
+| GET          | `/products/summary`                    | Admin; dashboard totals and recent products |
+| GET          | `/products`, `/products/:id`           | Public                                      |
+| GET          | `/products/photos`                     | Staff/admin; paginated photo previews       |
+| GET          | `/products/image-search/status`        | Public                                      |
+| POST         | `/products/image-search`               | Signed-in; transient product-photo matching |
+| POST         | `/products`                            | Staff/admin                                 |
+| PATCH/DELETE | `/products/:id`                        | Admin                                       |
+| POST         | `/products/:id/images`                 | Admin; returns a presigned S3 PUT URL       |
+| POST         | `/products/:id/images/complete`        | Admin; validates and records a photo        |
+| DELETE       | `/products/:id/images/:imageId`        | Admin; deletes a reference photo            |
+| GET          | `/products/:id/images`                 | Staff/admin; private photo links            |
+| POST         | `/products/:id/index`                  | Admin; synchronous reference embedding      |
+| GET/POST     | `/repository`                          | Staff/admin                                 |
+| POST         | `/repository/:id/complete`             | Staff/admin; validates and records a photo  |
+| DELETE       | `/repository/:id`                      | Admin                                       |
+| POST         | `/repository/:id/analyze`              | Staff/admin; YOLO and matching              |
+| GET          | `/repository/searches/recent`          | Signed-in staff/admin; own searches         |
+| PATCH        | `/repository/searches/:id/matches/:id` | Admin; manual correction                    |
 
 Images are stored in S3-compatible storage; only object keys and metadata are stored in PostgreSQL. JWT validation verifies issuer, audience, expiry and the current user/role in the database. Direct API access cannot bypass these checks. NextAuth sessions provide the browser interface. Public sign-up creates a real PUBLIC browsing account; manager-created accounts use STAFF or ADMIN. The API rechecks database roles and credential versions on every protected request.
 
@@ -194,9 +208,23 @@ bun run test:api
 bun run build
 ```
 
-API type checking also generates the Prisma client, including after an install that skipped lifecycle scripts. Web CI has no Python job. Standalone Python tooling has its own workflow, `.github/workflows/ai-tools.yml`, triggered manually or by changes to `services/**` or that workflow on the configured branches and pull requests; it installs lightweight test dependencies. See `services/README.md` for local commands. Model export and browser inference need separate validation with the team’s weights and representative product images. There are currently no configured Playwright browser tests or measured accuracy benchmarks; a passing static build or mocked unit tests do **not** prove production readiness.
+API type checking also generates the Prisma client, including after an install that skipped lifecycle scripts. Web CI has no Python job. Standalone Python tooling has its own workflow, `.github/workflows/ai-tools.yml`, triggered manually or by changes to `services/**` or that workflow on the configured branches and pull requests; it installs lightweight test dependencies. See `services/README.md` for local commands. Model export and browser inference need separate validation with the team’s weights and representative product images. AI accuracy benchmarks are pending; a passing static build or mocked unit tests do **not** prove production readiness.
+
+### Playwright browser tests
+
+If the local website is running, stop `bun run dev:all` with Ctrl+C in its terminal. Run these commands from the repository root in one PowerShell terminal.
+
+```powershell
+docker compose up -d --wait postgres
+bun run test:qa --headed
+bun run test:qa:report
+```
+
+On a fresh checkout, install dependencies with `bun install --frozen-lockfile` and the browser with `bunx playwright install chromium` first. The QA runner applies migrations to the local `lensistry_qa` database on port 5433, starts the website, API and photo storage, and runs all nine feature areas. Photo-search tests use a local mock AI service and also exercise the app with AI disabled. Omit `--headed` for headless Chromium. The last command opens the combined HTML report, including failed assertions and their screenshots.
 
 **Proposed POC acceptance gates (to confirm with client; none measured yet):** evaluate a held-out, SKU-stratified set of annotated shelf photos including lookalike packaging, occlusion, varying angles and lighting; target detector `mAP@0.5 ≥ 0.75` and recall `≥ 0.80`; top-1 SKU identification accuracy `≥ 0.90` on correctly detected known objects; unknown-product false acceptance `≤ 5%`. Also report end-to-end precision/recall, error by SKU and camera-angle subgroup, latency p50/p95, and manual-correction rate. Calibrate the matching threshold only on a validation split, then freeze it for test data.
+
+QA account setup verifies the authenticated session separately from navigation, with an explicit 30-second deadline for each step. If setup fails, `.local/qa-setup/` contains a masked screenshot and `diagnostics.json` identifying the phase, role, failed step, session status, request statuses and browser errors. Passwords, cookies, access tokens and response bodies are not recorded. GitHub Actions runs accounts and browsing in one job and splits workflows across two more jobs. Each job has a separate PostgreSQL service and uses a prebuilt container that matches the Playwright version in the lockfile. An exact dependency cache hit reuses Bun and the installed workspace dependencies. On a miss, the job installs them from the pinned Bun version and frozen lockfile. Download the relevant `playwright-report-*` artifact and inspect `qa-setup/` for setup failures or `qa-report/index.html` for test failures. The Playwright QA check requires all three jobs to pass and runs separately from CI Gate.
 
 ## Roadmap and limitations
 
@@ -204,7 +232,7 @@ Remaining work includes connecting and evaluating the team’s trained browser d
 
 ## Gitflow
 
-Use `feature/*` branches from `development`, propose pull requests back to `development`, and require passing CI, QA review and at least one approval before merge. `release/*` branches stage approved releases, while `hotfix/*` handles urgent mainline fixes. Never push directly to the protected `main` or `development` branches. Web CI checks lint, formatting, web/API types, unit tests and the web build; standalone Python tooling is checked separately; configure branch protections in GitHub separately.
+Use `feature/*` branches from `development`, propose pull requests back to `development`, and require passing CI, QA review and at least one approval before merge. `release/*` branches stage approved releases, while `hotfix/*` handles urgent mainline fixes. Never push directly to the protected `main` or `development` branches. Web CI checks lint, formatting, web/API types, unit tests, the web build and Playwright QA; standalone Python tooling is checked separately; configure branch protections in GitHub separately.
 
 ## Contributing
 

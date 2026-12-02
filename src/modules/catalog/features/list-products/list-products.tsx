@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,29 +18,44 @@ import { uploadPhoto } from "@/modules/repository/features/photo-upload/upload-p
 import type { CatalogPhoto } from "./list-products.types";
 
 export function ListProducts({
+  canCreate,
   canEdit,
+  canManageReferenceImages,
   initialRows,
   total,
   page,
   pageSize,
   initialQuery,
+  initialCreate = false,
 }: {
+  canCreate: boolean;
   canEdit: boolean;
+  canManageReferenceImages: boolean;
   initialRows: CatalogRow[];
   total: number;
   page: number;
   pageSize: number;
   initialQuery: string;
+  initialCreate?: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const [pending, startTransition] = useTransition();
-  const rows = initialRows;
   const visibleRows = initialRows;
-  const [editor, setEditor] = useState<CatalogEditor | null>(null);
+  const [editor, setEditor] = useState<CatalogEditor | null>(() =>
+    canCreate && initialCreate ? { mode: "create", row: null, session: 1 } : null,
+  );
   const [deleteTarget, setDeleteTarget] = useState<CatalogRow | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const sessionRef = useRef(0);
+  const sessionRef = useRef(canCreate && initialCreate ? 1 : 0);
+
+  function clearCreateParam() {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("new")) return;
+    url.searchParams.delete("new");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }
 
   function openCreate() {
     sessionRef.current += 1;
@@ -52,16 +67,16 @@ export function ListProducts({
     setEditor({ mode: "edit", row, session: sessionRef.current });
   }
 
-  const closeEditor = useCallback(() => setEditor(null), []);
+  const closeEditor = useCallback(() => {
+    setEditor(null);
+    clearCreateParam();
+  }, []);
   const closeDelete = useCallback(() => setDeleteTarget(null), []);
   const dismissToast = useCallback(() => setToast(null), []);
   const clearSearch = useCallback(() => {
     setQuery("");
     router.push("/products");
   }, [router]);
-
-  /** Stable identity: the create wizard checks SKU uniqueness against this list. */
-  const existingSkus = useMemo(() => rows.map((row) => row.sku), [rows]);
 
   function updateProduct(id: string, draft: CatalogDraft) {
     if (pending) return;
@@ -73,6 +88,7 @@ export function ListProducts({
       }
       setToast({ message: `${draft.name} saved.`, tone: "success" });
       setEditor(null);
+      clearCreateParam();
       router.refresh();
     });
   }
@@ -85,6 +101,7 @@ export function ListProducts({
         return;
       }
       setEditor(null);
+      clearCreateParam();
       try {
         for (const photo of photos) await uploadPhoto(photo.file, result.product.id);
         setToast({ message: `${draft.name} saved.`, tone: "success" });
@@ -124,9 +141,9 @@ export function ListProducts({
     <div className="flex flex-col gap-6">
       <PageHeading
         title="Products"
-        description="Keep your store’s grocery products easy to find."
+        description="Find and manage products in your library."
         action={
-          canEdit && (
+          canCreate && (
             <Button type="button" variant="brand" size="xl" onClick={openCreate}>
               <PlusIcon data-icon="inline-start" />
               Add product
@@ -144,8 +161,8 @@ export function ListProducts({
         <ListProductsToolbar query={query} onQueryChange={setQuery} />
       </form>
 
-      <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
-        <div className="lg:hidden">
+      <div className="@container overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-line">
+        <div className="@min-[54rem]:hidden">
           <ListProductsCardList
             rows={visibleRows}
             canEdit={canEdit}
@@ -156,7 +173,7 @@ export function ListProducts({
           />
         </div>
 
-        <div className="hidden lg:block">
+        <div className="hidden @min-[54rem]:block">
           <ListProductsTable
             rows={visibleRows}
             canEdit={canEdit}
@@ -182,7 +199,7 @@ export function ListProducts({
       <ListProductsEditorSheet
         pending={pending}
         editor={editor}
-        existingSkus={existingSkus}
+        canManageReferenceImages={canManageReferenceImages}
         onClose={closeEditor}
         onUpdate={updateProduct}
         onCreate={createProduct}
