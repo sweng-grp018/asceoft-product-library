@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/layout/page-heading";
@@ -21,6 +21,14 @@ import type {
 import { saveCatalogProduct, removeCatalogProduct } from "../product-management/save-product";
 import { uploadPhoto } from "@/modules/repository/features/photo-upload/upload-photo";
 
+function setCreateParam(open: boolean) {
+  const url = new URL(window.location.href);
+  if (open) url.searchParams.set("new", "1");
+  else if (url.searchParams.has("new")) url.searchParams.delete("new");
+  else return;
+  window.history.replaceState(null, "", url);
+}
+
 export function ListProducts({
   canCreate,
   canEdit,
@@ -30,7 +38,6 @@ export function ListProducts({
   page,
   pageSize,
   initialQuery,
-  initialCreate = false,
 }: {
   canCreate: boolean;
   canEdit: boolean;
@@ -40,40 +47,32 @@ export function ListProducts({
   page: number;
   pageSize: number;
   initialQuery: string;
-  initialCreate?: boolean;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [query, setQuery] = useState(initialQuery);
   const [pending, startTransition] = useTransition();
   const visibleRows = initialRows;
-  const [editor, setEditor] = useState<CatalogEditor | null>(() =>
-    canCreate && initialCreate ? { mode: "create", row: null, session: 1 } : null,
-  );
+  const [edit, setEdit] = useState<Extract<CatalogEditor, { mode: "edit" }> | null>(null);
+  const editor: CatalogEditor | null =
+    canCreate && searchParams.get("new") === "1" ? { mode: "create", row: null, session: 0 } : edit;
   const [deleteTarget, setDeleteTarget] = useState<CatalogRow | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const sessionRef = useRef(canCreate && initialCreate ? 1 : 0);
-
-  function clearCreateParam() {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (!url.searchParams.has("new")) return;
-    url.searchParams.delete("new");
-    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-  }
+  const sessionRef = useRef(0);
 
   function openCreate() {
-    sessionRef.current += 1;
-    setEditor({ mode: "create", row: null, session: sessionRef.current });
+    setEdit(null);
+    setCreateParam(true);
   }
 
   function openEdit(row: CatalogRow) {
     sessionRef.current += 1;
-    setEditor({ mode: "edit", row, session: sessionRef.current });
+    setEdit({ mode: "edit", row, session: sessionRef.current });
   }
 
   const closeEditor = useCallback(() => {
-    setEditor(null);
-    clearCreateParam();
+    setEdit(null);
+    setCreateParam(false);
   }, []);
   const closeDelete = useCallback(() => setDeleteTarget(null), []);
   const dismissToast = useCallback(() => setToast(null), []);
@@ -91,8 +90,7 @@ export function ListProducts({
         return;
       }
       setToast({ message: `${draft.name} saved.`, tone: "success" });
-      setEditor(null);
-      clearCreateParam();
+      closeEditor();
       router.refresh();
     });
   }
@@ -108,8 +106,7 @@ export function ListProducts({
         setToast({ message: result.error ?? "We could not save this product.", tone: "danger" });
         return;
       }
-      setEditor(null);
-      clearCreateParam();
+      closeEditor();
       try {
         for (const photo of photos) await uploadPhoto(photo.file, result.product.id);
         setToast({ message: `${draft.name} saved.`, tone: "success" });
@@ -141,7 +138,7 @@ export function ListProducts({
   function openProductPage() {
     if (editor?.mode !== "edit") return;
     router.push(`/products/${editor.row.id}`);
-    setEditor(null);
+    setEdit(null);
   }
 
   return (

@@ -27,7 +27,7 @@ test("a new account can sign in and browse with Public access", async ({ page })
     "/account",
   );
 
-  await page.goto("/dashboard");
+  await page.goto("/overview");
   await expect(page).toHaveURL(/\/search$/);
 });
 

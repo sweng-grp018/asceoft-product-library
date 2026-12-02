@@ -49,7 +49,7 @@ export async function saveCatalogProduct(
     });
     for (const route of [
       "/products",
-      "/dashboard",
+      "/overview",
       "/search",
       "/repository",
       ...(productId ? [`/products/${productId}`] : []),
@@ -70,8 +70,7 @@ export async function removeCatalogProduct(productId: string): Promise<{ error?:
   }
   try {
     await api(`/products/${z.uuid().parse(productId)}`, { method: "DELETE" });
-    for (const route of ["/products", "/dashboard", "/search", "/repository"])
-      revalidatePath(route);
+    for (const route of ["/products", "/overview", "/search", "/repository"]) revalidatePath(route);
     return {};
   } catch (error) {
     return actionError(error);

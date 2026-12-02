@@ -9,7 +9,7 @@ export async function login(data: FormData): Promise<ActionResult> {
     await signIn("credentials", {
       email: data.get("email"),
       password: data.get("password"),
-      redirectTo: "/dashboard",
+      redirectTo: "/overview",
     });
   } catch (error) {
     if (!(error instanceof AuthError)) throw error;

@@ -19,6 +19,7 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { StatusPill } from "../list-products/status-pill";
+import { ListProductsThumbnail } from "../list-products/list-products-thumbnail";
 
 import type { CatalogRow } from "../list-products/list-products.types";
 export function DashboardView({
@@ -116,13 +117,18 @@ export function DashboardView({
                 {rows.slice(0, 5).map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="max-w-72 py-4 pl-6">
-                      <Link
-                        href={`/products/${row.id}`}
-                        className="block truncate font-medium text-brand-ink hover:text-brand"
-                      >
-                        {row.name}
-                      </Link>
-                      <span className="text-xs text-ink-muted">{row.brand}</span>
+                      <div className="flex items-center gap-3">
+                        <ListProductsThumbnail imageUrl={row.imageUrl} category={row.category} />
+                        <div className="min-w-0">
+                          <Link
+                            href={`/products/${row.id}`}
+                            className="block truncate font-medium text-brand-ink hover:text-brand"
+                          >
+                            {row.name}
+                          </Link>
+                          <p className="truncate text-xs text-ink-muted">{row.brand}</p>
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="font-mono text-xs text-ink-muted">{row.sku}</TableCell>
                     <TableCell className="pr-6">

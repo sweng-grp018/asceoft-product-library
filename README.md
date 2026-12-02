@@ -34,6 +34,8 @@ Lensistry helps teams keep product details and photos in one place. Workspace ad
 | Sign-up         | Creates a browsing-only account. Staff access is granted by a store manager.                                                                                                                                                                                        |
 | Password help   | Directs users to their store manager; no reset email is claimed or sent.                                                                                                                                                                                            |
 
+Overview is at `/overview`. Existing `/dashboard` links redirect there. Signed-in visitors who open `/` or `/sign-in` continue to the home page allowed by their role.
+
 JWT access checks re-read the user’s database role. Password changes invalidate older API tokens. No preview identity or browser-only role can grant access to store data.
 
 In the workspace, **Ctrl+K** or **Command+K** opens product suggestions and page shortcuts. Recently opened suggestions stay in the current browser tab. The profile is available from the name at the bottom of the sidebar.
