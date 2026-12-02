@@ -1,4 +1,3 @@
-import { randomInt } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
@@ -19,6 +18,13 @@ import { findImageMatches } from "./image-matches.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { productSorts, type ProductSort } from "./product-sort.js";
 import { buildProductPhotosWhere, productPhotoPageQuery } from "./product-photos-query.js";
+import {
+  generateProductCode,
+  isProductCodeConflict,
+  productCodeAttempts,
+  signProductCode,
+  verifyProductCode,
+} from "./product-code.js";
 
 type MatchedProduct = {
   productId: string;
@@ -86,7 +92,7 @@ const productInput = z.strictObject({
 });
 const productCreateInput = z.strictObject({
   ...productInput.shape,
-  sku: z.string().trim().max(100).optional(),
+  codeToken: z.string().min(1).max(2048).optional(),
 });
 const uploadInput = z.object({ contentType: z.enum(IMAGE_TYPES) });
 const MAX_SEARCH_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -408,42 +414,63 @@ catalogRoutes.get("/:id", async (req, res) => {
   });
 });
 
-catalogRoutes.post("/", authenticate, requirePermission("products:create"), async (req, res) => {
-  const input = productCreateInput.safeParse(req.body);
-  if (!input.success) {
-    res.status(400).json({ error: "Invalid product", details: input.error.flatten() });
-    return;
-  }
-  const { sku: manualCode, ...details } = input.data;
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const sku = manualCode || `PH-GR-${String(randomInt(100_000)).padStart(5, "0")}`;
-    try {
-      // The unique index also protects concurrent creates; retry only generated codes.
-      const product = await db.product.create({ data: { ...details, sku } });
-      res.status(201).json({ product });
-      return;
-    } catch (error) {
-      if (
-        manualCode ||
-        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-        error.code !== "P2002"
-      ) {
-        throw error;
-      }
-      const adapterError = error.meta?.driverAdapterError as
-        | { cause?: { constraint?: { fields?: string[]; index?: string } } }
-        | undefined;
-      const constraint = adapterError?.cause?.constraint;
-      const target = error.meta?.target ?? constraint?.fields ?? constraint?.index;
-      if (!(Array.isArray(target) ? target.includes("sku") : target === "Product_sku_key")) {
-        throw error;
+catalogRoutes.post(
+  "/code-preview",
+  authenticate,
+  requirePermission("products:create"),
+  async (req: AuthenticatedRequest, res) => {
+    for (let attempt = 0; attempt < productCodeAttempts; attempt++) {
+      const code = generateProductCode();
+      const exists = await db.product.findUnique({ where: { sku: code }, select: { id: true } });
+      if (!exists) {
+        const token = await signProductCode(code, req.viewer!.id);
+        res.set("Cache-Control", "private, no-store").json({ code, token });
+        return;
       }
     }
-  }
-  res
-    .status(503)
-    .json({ error: "Could not assign a product code. Try again or enter one manually." });
-});
+    res.status(503).json({ error: "Could not assign a product code. Try again." });
+  },
+);
+
+catalogRoutes.post(
+  "/",
+  authenticate,
+  requirePermission("products:create"),
+  async (req: AuthenticatedRequest, res) => {
+    const input = productCreateInput.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({ error: "Invalid product", details: input.error.flatten() });
+      return;
+    }
+    const { codeToken, ...details } = input.data;
+    let previewCode: string | undefined;
+    if (codeToken) {
+      try {
+        previewCode = await verifyProductCode(codeToken, req.viewer!.id);
+      } catch {
+        res.status(409).json({ error: "This product code could not be used. Get a new code." });
+        return;
+      }
+    }
+
+    for (let attempt = 0; attempt < productCodeAttempts; attempt++) {
+      const sku = previewCode ?? generateProductCode();
+      try {
+        const product = await db.product.create({ data: { ...details, sku } });
+        res.status(201).json({ product });
+        return;
+      } catch (error) {
+        if (!isProductCodeConflict(error)) throw error;
+        // The unique index protects concurrent creates. Keep the preview and save in sync.
+        if (previewCode) {
+          res.status(409).json({ error: "That product code was taken. Get a new code." });
+          return;
+        }
+      }
+    }
+    res.status(503).json({ error: "Could not assign a product code. Try again." });
+  },
+);
 
 catalogRoutes.patch("/:id", authenticate, requirePermission("products:edit"), async (req, res) => {
   const input = productInput

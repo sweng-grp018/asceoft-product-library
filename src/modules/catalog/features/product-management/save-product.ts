@@ -6,17 +6,30 @@ import { auth } from "@/modules/auth/server/session";
 import { can } from "@/modules/auth/permissions";
 import { actionError } from "@/lib/action-result";
 
+export type ProductCodePreview = { code: string; token: string };
+
+export async function previewCatalogProductCode(): Promise<{
+  preview?: ProductCodePreview;
+  error?: string;
+}> {
+  try {
+    return { preview: await api<ProductCodePreview>("/products/code-preview", { method: "POST" }) };
+  } catch (error) {
+    return actionError(error);
+  }
+}
+
 const input = z.object({
   name: z.string().trim().min(1).max(200),
   brand: z.string().trim().max(100),
   category: z.string().trim().max(100),
   description: z.string().trim().max(5000),
 });
-const createInput = z.object({ ...input.shape, sku: z.string().trim().max(100).optional() });
 export async function saveCatalogProduct(
   raw: unknown,
   productId?: string,
-): Promise<{ product?: Product; error?: string }> {
+  codeToken?: string,
+): Promise<{ product?: Product; error?: string; codeUnavailable?: boolean }> {
   const session = await auth();
   const required = productId ? "products:edit" : "products:create";
   if (!can(session?.user.role, required)) {
@@ -26,13 +39,13 @@ export async function saveCatalogProduct(
         : "Staff access is required to add products.",
     };
   }
-  const parsed = (productId ? input : createInput).safeParse(raw);
+  const parsed = input.safeParse(raw);
   if (!parsed.success) return { error: "Enter a product name and check the field lengths." };
   try {
     const path = productId ? `/products/${z.uuid().parse(productId)}` : "/products";
     const result = await api<{ product: Product }>(path, {
       method: productId ? "PATCH" : "POST",
-      data: parsed.data,
+      data: productId ? parsed.data : { ...parsed.data, codeToken },
     });
     for (const route of [
       "/products",
@@ -44,6 +57,9 @@ export async function saveCatalogProduct(
       revalidatePath(route);
     return result;
   } catch (error) {
+    if (!productId && error instanceof Error && "status" in error && error.status === 409) {
+      return { codeUnavailable: true };
+    }
     return actionError(error);
   }
 }

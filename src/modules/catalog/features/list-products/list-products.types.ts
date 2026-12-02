@@ -39,3 +39,10 @@ export type CatalogPhoto = {
   /** `URL.createObjectURL` handle; revoked when the photo is removed or the drawer closes. */
   previewUrl: string;
 };
+
+export type CreateCatalogProduct = (
+  draft: CatalogDraft,
+  photos: CatalogPhoto[],
+  codeToken: string,
+  onCodeUnavailable: () => void,
+) => void;

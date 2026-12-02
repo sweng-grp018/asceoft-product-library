@@ -42,7 +42,7 @@ for (const width of [1280, 390]) {
     await edit.click();
     const name = details.getByLabel(/Product name/);
     await expect(name).toBeFocused();
-    await expect(details.getByLabel("Product code (read only)", { exact: true })).toHaveAttribute(
+    await expect(details.getByLabel("Product code (Read only)", { exact: true })).toHaveAttribute(
       "readonly",
       "",
     );

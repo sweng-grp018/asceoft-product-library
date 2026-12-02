@@ -15,13 +15,14 @@ process.env.S3_SECRET_ACCESS_KEY ??= "unused";
 const { db } = await import("../../lib/db.js");
 const { Prisma: PrismaRuntime } = await import("../../generated/prisma/client.js");
 const { catalogRoutes } = await import("./routes.js");
+const { signProductCode } = await import("./product-code.js");
 const route = catalogRoutes.stack.find(
   (layer) =>
     layer.route?.path === "/" && layer.route.stack.some((entry) => entry.method === "post"),
 )!.route!;
 const handler = route.stack.at(-1)!.handle;
 
-async function create(body: unknown) {
+async function create(body: unknown, userId = "test-user") {
   let status = 200;
   let result: { product?: { sku: string }; error?: string } = {};
   const res = {
@@ -34,7 +35,8 @@ async function create(body: unknown) {
       return this;
     },
   };
-  await handler({ body } as Request, res as Response, () => {});
+  const req = { body, viewer: { id: userId } } as unknown as Request;
+  await handler(req, res as Response, () => {});
   return { status, ...result };
 }
 
@@ -54,18 +56,12 @@ function duplicate(field = "sku") {
   });
 }
 
-for (const [label, body] of [
-  ["omitted", { name: "Rice" }],
-  ["empty", { name: "Rice", sku: "" }],
-  ["whitespace", { name: "Rice", sku: "   " }],
-] as const) {
-  test(`assigns a five-digit code when the code is ${label}`, async (t) => {
-    mockCreate(t, async ({ data }: { data: Prisma.ProductCreateInput }) => data);
-    const result = await create(body);
-    assert.equal(result.status, 201);
-    assert.match(result.product!.sku, /^PH-GR-\d{5}$/);
-  });
-}
+test("assigns a five-digit code when no preview is supplied", async (t) => {
+  mockCreate(t, async ({ data }: { data: Prisma.ProductCreateInput }) => data);
+  const result = await create({ name: "Rice" });
+  assert.equal(result.status, 201);
+  assert.match(result.product!.sku, /^PH-GR-\d{5}$/);
+});
 
 test("pads generated codes with leading zeroes", async (t) => {
   t.mock.method(crypto, "randomInt", () => 7);
@@ -100,11 +96,33 @@ test("retries a generated code after a database uniqueness conflict", async (t) 
   assert.equal(attempts, 2);
 });
 
-test("preserves a manually entered product code", async (t) => {
+test("saves the server-signed previewed code", async (t) => {
   mockCreate(t, async ({ data }: { data: Prisma.ProductCreateInput }) => data);
-  const result = await create({ name: "Rice", sku: "  STORE-RICE-25  " });
+  const sku = "PH-GR-00007";
+  const codeToken = await signProductCode(sku, "test-user");
+  const result = await create({ name: "Rice", codeToken });
   assert.equal(result.status, 201);
-  assert.equal(result.product!.sku, "STORE-RICE-25");
+  assert.equal(result.product!.sku, sku);
+});
+
+test("rejects a forged preview or a preview issued to a different user", async (t) => {
+  mockCreate(t, async () => assert.fail("Invalid previews must not create a product"));
+  const [header, payload, signature] = (await signProductCode("PH-GR-00007", "test-user")).split(
+    ".",
+  );
+  const claim = JSON.parse(Buffer.from(payload, "base64url").toString());
+  const forgedPayload = Buffer.from(JSON.stringify({ ...claim, sku: "PH-GR-00008" })).toString(
+    "base64url",
+  );
+  assert.equal(
+    (await create({ name: "Rice", codeToken: `${header}.${forgedPayload}.${signature}` })).status,
+    409,
+  );
+  assert.equal(
+    (await create({ name: "Rice", codeToken: `${header}.${payload}.${signature}` }, "other-user"))
+      .status,
+    409,
+  );
 });
 
 for (const constraint of [{ index: "Product_sku_key" }, { fields: ["sku"] }]) {
@@ -132,14 +150,14 @@ for (const constraint of [{ index: "Product_sku_key" }, { fields: ["sku"] }]) {
   });
 }
 
-test("does not replace duplicate manually entered codes", async (t) => {
-  const error = duplicate();
+test("reports a preview collision without silently assigning a different code", async (t) => {
   let attempts = 0;
   mockCreate(t, async () => {
     attempts++;
-    throw error;
+    throw duplicate();
   });
-  await assert.rejects(create({ name: "Rice", sku: "STORE-RICE-25" }), (value) => value === error);
+  const codeToken = await signProductCode("PH-GR-00007", "test-user");
+  assert.equal((await create({ name: "Rice", codeToken })).status, 409);
   assert.equal(attempts, 1);
 });
 
@@ -175,6 +193,7 @@ test("rejects invalid creation fields before saving", async (t) => {
   });
   for (const body of [
     { name: "" },
+    { name: "Rice", sku: "PH-GR-00007" },
     { name: "Rice", sku: 123 },
     { name: "Rice", sku: "x".repeat(101) },
     { name: "Rice", unknown: true },

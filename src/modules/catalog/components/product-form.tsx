@@ -19,17 +19,17 @@ import {
   CATEGORY_SUGGESTIONS,
 } from "../features/list-products/list-products.data";
 
-export function ProductForm({ title, product }: { title: string; product?: Product }) {
+export function ProductForm({ title, product }: { title: string; product: Product }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
-  const [brand, setBrand] = useState(product?.brand ?? "");
-  const [category, setCategory] = useState(product?.category ?? "");
+  const [brand, setBrand] = useState(product.brand ?? "");
+  const [category, setCategory] = useState(product.category ?? "");
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     startTransition(async () => {
-      const result = await saveCatalogProduct(data, product?.id);
+      const result = await saveCatalogProduct(data, product.id);
       if (!result.product) {
         setError(result.error ?? "We could not save this product.");
         return;
@@ -60,15 +60,8 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
             <FieldGroup className="gap-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel htmlFor="product-sku">Product code</FieldLabel>
-                  <Input
-                    className="h-11"
-                    id="product-sku"
-                    name={product ? undefined : "sku"}
-                    readOnly={Boolean(product)}
-                    defaultValue={product?.sku ?? ""}
-                    placeholder="Assigned when saved"
-                  />
+                  <FieldLabel htmlFor="product-sku">Product code (Read only)</FieldLabel>
+                  <Input className="h-11" id="product-sku" readOnly value={product.sku} />
                 </Field>
                 <Field>
                   <FieldLabel htmlFor="product-name">Product name *</FieldLabel>
@@ -78,7 +71,7 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
                     name="name"
                     required
                     maxLength={200}
-                    defaultValue={product?.name ?? ""}
+                    defaultValue={product.name}
                     placeholder="Jasmine Rice 5 kg"
                   />
                 </Field>
@@ -116,7 +109,7 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
                   name="description"
                   rows={4}
                   maxLength={5000}
-                  defaultValue={product?.description ?? ""}
+                  defaultValue={product.description ?? ""}
                   placeholder="Describe the pack, size, and anything that makes it easy to recognize."
                 />
               </Field>
