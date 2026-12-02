@@ -133,7 +133,7 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       await form.getByRole("button", { name: "Create product", exact: true }).click();
       await expect
         .poll(async () => (await db.product.findFirst({ where: { name: key } }))?.sku)
-      .toBe(manualCode);
+        .toBe(manualCode);
     });
   });
 }
