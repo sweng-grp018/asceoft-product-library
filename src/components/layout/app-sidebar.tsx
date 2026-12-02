@@ -28,6 +28,8 @@ import { ConfirmActionDialog } from "@/components/confirm-action-dialog";
 import { GlobalSearchDialog } from "./global-search";
 import { WorkspaceSidebarDivider } from "./workspace-sidebar-divider";
 
+const accountMenuButtonClass = "h-9 px-3";
+
 export function AppSidebar({
   role,
   logout,
@@ -130,7 +132,11 @@ export function AppSidebar({
               .filter(({ href }) => href !== "/profile")
               .map(({ label, href, icon: Icon }) => (
                 <SidebarMenuItem key={href}>
-                  <SidebarMenuButton asChild isActive={pathname === href} className="h-9 px-3">
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === href}
+                    className={accountMenuButtonClass}
+                  >
                     <Link href={href} onClick={closeOnMobile}>
                       <Icon aria-hidden />
                       <span>{label}</span>
@@ -139,7 +145,7 @@ export function AppSidebar({
                 </SidebarMenuItem>
               ))}
             <SidebarMenuItem>
-              <PageGuide role={role} onVisit={closeOnMobile} />
+              <PageGuide role={role} onVisit={closeOnMobile} className={accountMenuButtonClass} />
             </SidebarMenuItem>
           </SidebarMenu>
           <Separator className="bg-sidebar-border" />

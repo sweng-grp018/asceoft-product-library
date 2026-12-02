@@ -11,6 +11,11 @@ test("Admin provisions Staff and replaces the sign-in password", async ({
   await page.getByLabel("Full name").fill(key);
   await page.getByLabel("Email address").fill(email);
   await page.locator("#staff-password").fill(key);
+  const access = page.getByLabel("Access", { exact: true });
+  await expect(access).toHaveText("Staff");
+  await access.click();
+  await page.getByRole("combobox", { name: "Search options" }).fill("staf");
+  await page.getByRole("option", { name: "Staff", exact: true }).click();
   await page.getByRole("button", { name: "Create staff account" }).click();
   const card = page.locator('[data-slot="card"]').filter({ hasText: email });
   await expect(card).toBeVisible();

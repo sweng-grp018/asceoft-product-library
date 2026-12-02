@@ -45,12 +45,14 @@ async function checkPublicSearch(page: Page, accountLink: string) {
       await expect(pages).toContainText("Page 1 of 2");
       await expect(page.getByLabel("Find products")).toHaveValue(target.brand);
 
-      await page.getByLabel("Sort by").selectOption("oldest");
+      await page.getByLabel("Sort by").click();
+      await page.getByRole("combobox", { name: "Search options" }).fill("oldest");
+      await page.getByRole("option", { name: "Oldest first", exact: true }).click();
       await expect(page).toHaveURL(/sort=oldest/);
       await expect(productLink).toBeVisible();
       await pages.getByRole("link", { name: "Next" }).click();
       await expect(pages).toContainText("Page 2 of 2");
-      await expect(page.getByLabel("Sort by")).toHaveValue("oldest");
+      await expect(page.getByLabel("Sort by")).toHaveText("Oldest first");
       await expect(page.getByRole("link", { name: products[0].name, exact: true })).toBeVisible();
       await expect(productLink).toHaveCount(0);
     });
