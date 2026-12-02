@@ -7,7 +7,6 @@ import {
   ImageUpIcon,
   ImagesIcon,
   PencilIcon,
-  RefreshCwIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
   XIcon,
@@ -37,12 +36,10 @@ export function CreateMetadataStep({
   draft,
   errors,
   onChange,
-  onGenerateSku,
 }: {
   draft: CatalogDraft;
   errors: CatalogDraftErrors;
   onChange: <K extends keyof CatalogDraft>(key: K, value: CatalogDraft[K]) => void;
-  onGenerateSku: () => void;
 }) {
   return (
     <section className="flex flex-col gap-5">
@@ -54,23 +51,7 @@ export function CreateMetadataStep({
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SkuField
-          idPrefix="create-product"
-          value={draft.sku}
-          error={errors.sku}
-          action={
-            <Button
-              type="button"
-              variant="link"
-              size="xs"
-              onClick={onGenerateSku}
-              className="h-auto gap-1 p-0 text-[11px] font-semibold text-brand"
-            >
-              <RefreshCwIcon aria-hidden data-icon="inline-start" />
-              Generate new code
-            </Button>
-          }
-        />
+        <SkuField idPrefix="create-product" />
 
         <BrandField
           idPrefix="create-product"
@@ -323,9 +304,7 @@ export function CreateReviewStep({
 
       <div className="overflow-hidden rounded-xl border border-line bg-card">
         <dl className="divide-y divide-line-subtle">
-          <ReviewRow label="Product code">
-            <span className="font-mono text-[13px] font-semibold text-brand">{draft.sku}</span>
-          </ReviewRow>
+          <ReviewRow label="Product code">Assigned when saved</ReviewRow>
           <ReviewRow label="Product name">{draft.name || "—"}</ReviewRow>
           <ReviewRow label="Brand">{draft.brand || "—"}</ReviewRow>
           <ReviewRow label="Category">{draft.category || "Uncategorized"}</ReviewRow>

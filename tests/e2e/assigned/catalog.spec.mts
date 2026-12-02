@@ -10,6 +10,12 @@ for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
         return;
       }
       await expect(page.getByRole("heading", { name: "Add a product" })).toBeVisible();
+      await expect(page.getByLabel(/Product name/)).toHaveAttribute(
+        "placeholder",
+        "Jasmine Rice 5 kg",
+      );
+      await expect(page.getByLabel("Brand")).toHaveAttribute("placeholder", "Jolly");
+      await expect(page.getByLabel("Category")).toHaveAttribute("placeholder", "Rice & grains");
       await page.getByLabel(/Product name/).fill(key);
       await page.getByRole("button", { name: "Save product" }).click();
       await expect.poll(() => db.product.count({ where: { name: key } })).toBe(1);
@@ -60,6 +66,8 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       const trigger = form.getByRole("button", { name: "Choose a category", exact: true });
       const menu = page.getByRole("menu", { name: "Choose a category", exact: true });
 
+      await expect(form.getByLabel("Product code")).toHaveAttribute("readonly", "");
+      await expect(form.getByRole("button", { name: "Generate new code" })).toHaveCount(0);
       await form.getByLabel(/Product name/).fill(key);
       await form.getByLabel(/Brand/).fill("Test groceries");
       await trigger.click();
@@ -78,21 +86,41 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       if (role === "ADMIN") {
         await form.getByRole("button", { name: "Continue", exact: true }).click();
       }
+      await expect(form.getByText("Assigned when saved", { exact: true })).toBeVisible();
       await expect(form.getByText("Milk & dairy", { exact: true })).toBeVisible();
       await form.getByRole("button", { name: "Create product", exact: true }).click();
       await expect
         .poll(async () => (await db.product.findFirst({ where: { name: key } }))?.category)
         .toBe("Milk & dairy");
+      expect((await db.product.findFirstOrThrow({ where: { name: key } })).sku).toMatch(/^PH-GR-/);
     });
   });
 }
 
-test("duplicate product code is rejected", async ({ account, page, key, db }) => {
-  await db.product.create({ data: { sku: key.toUpperCase(), name: key } });
-  const response = await page.request.post("http://localhost:4000/products", {
-    headers: account.headers,
-    data: { sku: key, name: key + " duplicate" },
+test("the products API assigns the product code and rejects client-supplied codes", async ({
+  account,
+  page,
+  key,
+  db,
+}) => {
+  const url = "http://localhost:4000/products";
+  const headers = account.headers;
+  const supplied = await page.request.post(url, { headers, data: { sku: key, name: key } });
+  expect(supplied.status()).toBe(400);
+  expect(await db.product.count({ where: { name: key } })).toBe(0);
+
+  const created = await page.request.post(url, { headers, data: { name: key } });
+  expect(created.status()).toBe(201);
+  const { product } = await created.json();
+  expect(product.sku).toMatch(/^PH-GR-/);
+
+  const changed = await page.request.patch(url + "/" + product.id, {
+    headers,
+    data: { sku: key, name: key + " revised" },
   });
-  expect(response.status()).toBe(409);
-  expect(await db.product.count({ where: { sku: key.toUpperCase() } })).toBe(1);
+  expect(changed.status()).toBe(400);
+  expect(await db.product.findUniqueOrThrow({ where: { id: product.id } })).toMatchObject({
+    sku: product.sku,
+    name: key,
+  });
 });

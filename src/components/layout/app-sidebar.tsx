@@ -104,7 +104,7 @@ export function AppSidebar({
                     <SidebarMenuButton
                       asChild
                       isActive={pathname === href || pathname.startsWith(`${href}/`)}
-                      className="h-10 gap-3"
+                      className="h-10 gap-3 px-3"
                       tooltip={label}
                     >
                       <Link
@@ -130,7 +130,7 @@ export function AppSidebar({
               .filter(({ href }) => href !== "/profile")
               .map(({ label, href, icon: Icon }) => (
                 <SidebarMenuItem key={href}>
-                  <SidebarMenuButton asChild isActive={pathname === href} className="h-9">
+                  <SidebarMenuButton asChild isActive={pathname === href} className="h-9 px-3">
                     <Link href={href} onClick={closeOnMobile}>
                       <Icon aria-hidden />
                       <span>{label}</span>
