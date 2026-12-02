@@ -1,0 +1,278 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { cn } from "cn";
+import type { ActionResult } from "@/lib/action-result";
+import type { Match } from "@/lib/api";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { AnnotatedShelfPhoto } from "./annotated-shelf-photo";
+import { correctMatch } from "./actions";
+import {
+  formatSimilarity,
+  getMatchStatus,
+  MATCH_STATUS_META,
+  summarizeMatches,
+} from "./match-status";
+
+export type ProductChoice = { id: string; name: string; sku: string };
+
+export function ShelfResultInspector({
+  searchId,
+  imageUrl,
+  imageAlt,
+  matches,
+  products,
+  canCorrectMatches,
+  onMatchUpdated,
+}: {
+  searchId: string;
+  imageUrl: string | null;
+  imageAlt: string;
+  matches: Match[];
+  products: ProductChoice[];
+  canCorrectMatches: boolean;
+  onMatchUpdated: (updated: Match) => void;
+}) {
+  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(matches[0]?.id ?? null);
+  const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const summary = summarizeMatches(matches);
+
+  useEffect(() => {
+    setSelectedMatchId((current) =>
+      current && matches.some((match) => match.id === current) ? current : (matches[0]?.id ?? null),
+    );
+  }, [searchId, matches]);
+
+  function selectFromPhoto(matchId: string) {
+    setSelectedMatchId(matchId);
+    rowRefs.current.get(matchId)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  return (
+    <div aria-label="Shelf photo results" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-sm font-medium text-brand-ink">
+          {summary.total
+            ? `${summary.total} ${summary.total === 1 ? "item" : "items"} found`
+            : "No products were found in this photo."}
+        </p>
+        {summary.total > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            {summary.matched > 0 && (
+              <Badge
+                variant="outline"
+                className={cn(
+                  "h-6 gap-1.5 rounded-full border-transparent px-2.5 text-[11px] font-semibold tabular-nums",
+                  MATCH_STATUS_META.matched.pill,
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn("size-1.5 rounded-full", MATCH_STATUS_META.matched.dot)}
+                />
+                {summary.matched} matched
+              </Badge>
+            )}
+            {summary.manual > 0 && (
+              <Badge
+                variant="outline"
+                className={cn(
+                  "h-6 gap-1.5 rounded-full border-transparent px-2.5 text-[11px] font-semibold tabular-nums",
+                  MATCH_STATUS_META.manual.pill,
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn("size-1.5 rounded-full", MATCH_STATUS_META.manual.dot)}
+                />
+                {summary.manual} manually set
+              </Badge>
+            )}
+            {summary.unknown > 0 && (
+              <Badge
+                variant="outline"
+                className={cn(
+                  "h-6 gap-1.5 rounded-full border-transparent px-2.5 text-[11px] font-semibold tabular-nums",
+                  MATCH_STATUS_META.unknown.pill,
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn("size-1.5 rounded-full", MATCH_STATUS_META.unknown.dot)}
+                />
+                {summary.unknown} unknown
+              </Badge>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,1fr)]">
+        <div className="xl:sticky xl:top-6">
+          <AnnotatedShelfPhoto
+            imageUrl={imageUrl}
+            alt={imageAlt}
+            matches={matches}
+            selectedMatchId={selectedMatchId}
+            onSelectMatch={selectFromPhoto}
+          />
+        </div>
+
+        {matches.length > 0 && (
+          <div className="flex flex-col gap-3">
+            {matches.map((match, index) => {
+              const status = getMatchStatus(match);
+              const meta = MATCH_STATUS_META[status];
+              const isSelected = match.id === selectedMatchId;
+              const similarity = formatSimilarity(match.similarityScore);
+              return (
+                <section
+                  key={match.id}
+                  ref={(node) => {
+                    if (node) rowRefs.current.set(match.id, node);
+                    else rowRefs.current.delete(match.id);
+                  }}
+                  onClick={() => setSelectedMatchId(match.id)}
+                  className={cn(
+                    "flex flex-col gap-3 rounded-xl border p-4 transition-colors",
+                    isSelected
+                      ? "border-brand bg-brand-tint/35"
+                      : "border-line bg-background hover:border-brand/40",
+                  )}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          "inline-flex size-6 items-center justify-center rounded-md text-xs font-semibold tabular-nums",
+                          isSelected ? "bg-brand text-white" : "bg-brand-tint text-brand-ink",
+                        )}
+                      >
+                        {index + 1}
+                      </span>
+                      <h3 className="font-medium text-brand-ink">Item {index + 1}</h3>
+                    </div>
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "h-6 gap-1.5 rounded-full border-transparent px-2.5 text-[11px] font-semibold",
+                        meta.pill,
+                      )}
+                    >
+                      <span aria-hidden className={cn("size-1.5 rounded-full", meta.dot)} />
+                      {meta.label}
+                    </Badge>
+                  </div>
+
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                    {match.product ? (
+                      <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+                        <Link
+                          href={`/products/${match.product.id}`}
+                          className="truncate font-medium text-brand hover:underline"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          {match.product.name}
+                        </Link>
+                        <span className="font-mono text-ink-muted">{match.product.sku}</span>
+                      </div>
+                    ) : (
+                      <span className="text-ink-muted">No catalog match</span>
+                    )}
+                    {similarity && (
+                      <span className="font-mono text-ink-muted tabular-nums">
+                        Similarity {similarity}
+                      </span>
+                    )}
+                  </div>
+
+                  {canCorrectMatches && (
+                    <MatchChoice
+                      searchId={searchId}
+                      matchId={match.id}
+                      productId={match.productId}
+                      products={products}
+                      onMatchUpdated={onMatchUpdated}
+                    />
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function MatchChoice({
+  searchId,
+  matchId,
+  productId,
+  products,
+  onMatchUpdated,
+}: {
+  searchId: string;
+  matchId: string;
+  productId: string | null;
+  products: ProductChoice[];
+  onMatchUpdated: (updated: Match) => void;
+}) {
+  const [selectedProductId, setSelectedProductId] = useState(productId ?? "");
+  const [result, setResult] = useState<ActionResult>({});
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setSelectedProductId(productId ?? "");
+  }, [productId, matchId]);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(async () => {
+          const response = await correctMatch(searchId, matchId, data);
+          setResult(response);
+          if (response.match) {
+            onMatchUpdated(response.match);
+          }
+        });
+      }}
+    >
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor={`match-${matchId}`}>Product</FieldLabel>
+          <NativeSelect
+            id={`match-${matchId}`}
+            name="productId"
+            value={selectedProductId}
+            onChange={(event) => setSelectedProductId(event.target.value)}
+            className="w-full"
+            disabled={pending}
+          >
+            <NativeSelectOption value="">Unknown product</NativeSelectOption>
+            {products.map((product) => (
+              <NativeSelectOption key={product.id} value={product.id}>
+                {product.name} — {product.sku}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
+        <FieldError>{result.error}</FieldError>
+        {result.message && (
+          <p role="status" className="text-xs font-medium text-status-ready-fg">
+            {result.message}
+          </p>
+        )}
+        <Button type="submit" variant="outline" size="sm" disabled={pending} className="w-fit">
+          {pending ? "Saving…" : "Save choice"}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}

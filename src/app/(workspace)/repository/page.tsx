@@ -7,6 +7,7 @@ import { PhotoTabs } from "@/modules/repository/features/photo-library/photo-tab
 import { ProductPhotos } from "@/modules/repository/features/photo-library/product-photos";
 import { ShelfPhotos } from "@/modules/repository/features/photo-library/shelf-photos";
 import { PhotoSearch } from "@/modules/repository/features/shelf-analysis/photo-search";
+import { currentAccount } from "@/modules/auth/server/viewer";
 import {
   parsePhotoId,
   parsePhotoPage,
@@ -14,6 +15,7 @@ import {
   parsePhotoTab,
   parseProductPhotoQuery,
   parseProductPhotoStatus,
+  parseSearchHistoryScope,
   photoTabCookie,
 } from "@/modules/repository/features/photo-library/photo-library-location";
 
@@ -27,6 +29,7 @@ type Props = {
     status?: string | string[];
     mode?: string | string[];
     photo?: string | string[];
+    scope?: string | string[];
   }>;
 };
 
@@ -45,12 +48,14 @@ export default function Photos(props: Props) {
 }
 
 async function PhotoLibrary({ searchParams }: Props) {
-  const { tab, page, q, status, mode, photo } = await searchParams;
+  const { tab, page, q, status, mode, photo, scope } = await searchParams;
+  const account = await currentAccount();
   const requested = parsePhotoTab(tab);
   const active =
     requested ?? parsePhotoTab((await cookies()).get(photoTabCookie)?.value) ?? "shelf";
   const photoId = parsePhotoId(photo);
   const searchMode = parsePhotoSearchMode(mode, Boolean(photoId));
+  const historyScope = parseSearchHistoryScope(scope, account?.role === "ADMIN");
 
   return (
     <PhotoTabs active={active} explicit={Boolean(requested)}>
@@ -63,7 +68,13 @@ async function PhotoLibrary({ searchParams }: Props) {
           />
         )}
         {active === "shelf" && <ShelfPhotos />}
-        {active === "search" && <PhotoSearch initialMode={searchMode} initialPhotoId={photoId} />}
+        {active === "search" && (
+          <PhotoSearch
+            initialMode={searchMode}
+            initialPhotoId={photoId}
+            initialScope={historyScope}
+          />
+        )}
       </Suspense>
     </PhotoTabs>
   );
