@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { ScanSearch } from "lucide-react";
 import { api } from "@/lib/api";
 import { currentAccount } from "@/modules/auth/server/viewer";
 import { can } from "@/modules/auth/server/permissions";
@@ -14,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { PhotoUploadForm } from "../photo-upload/photo-upload-form";
 import { deleteShelfPhoto } from "../photo-upload/actions";
+import { photoLibraryHref } from "./photo-library-location";
 
 const photoDate = new Intl.DateTimeFormat("en-PH", {
   dateStyle: "medium",
@@ -29,12 +32,17 @@ export async function ShelfPhotos() {
   const account = await currentAccount();
   if (!account || account.role === "PUBLIC") return null;
 
-  const { images } = await api<{ images: { id: string; url: string; createdAt: string }[] }>(
-    "/repository",
-  );
+  const { images, serverInferenceEnabled } = await api<{
+    images: { id: string; url: string; createdAt: string }[];
+    serverInferenceEnabled: boolean;
+  }>("/repository");
 
   return (
     <div className="flex flex-col gap-6">
+      <p className="text-sm text-ink-muted">
+        Private photos of store shelves or displays with multiple products. Upload them here to scan
+        for products and review matches.
+      </p>
       <Card className="border-line">
         <CardHeader>
           <CardTitle>Add a shelf photo</CardTitle>
@@ -65,27 +73,37 @@ export async function ShelfPhotos() {
                     />
                   </div>
                 </CardContent>
-                <CardFooter className="flex flex-wrap justify-between gap-3">
+                <CardFooter className="flex flex-wrap items-center justify-between gap-2">
                   <time dateTime={image.createdAt} className="text-xs text-ink-muted">
                     {date}
                   </time>
-                  {can(account.role, "repository:delete") && (
-                    <ConfirmActionDialog
-                      trigger={
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={`Delete shelf photo saved on ${date}`}
-                        >
-                          Delete photo
-                        </Button>
-                      }
-                      title="Delete shelf photo?"
-                      description={`The photo saved on ${date} will be permanently deleted.`}
-                      confirmLabel="Delete photo"
-                      action={deleteShelfPhoto.bind(null, image.id)}
-                    />
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {serverInferenceEnabled && (
+                      <Button asChild variant="outline" size="sm">
+                        <Link href={photoLibraryHref("search", { mode: "shelf", photo: image.id })}>
+                          <ScanSearch data-icon="inline-start" aria-hidden />
+                          Find products
+                        </Link>
+                      </Button>
+                    )}
+                    {can(account.role, "repository:delete") && (
+                      <ConfirmActionDialog
+                        trigger={
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Delete shelf photo saved on ${date}`}
+                          >
+                            Delete photo
+                          </Button>
+                        }
+                        title="Delete shelf photo?"
+                        description={`The photo saved on ${date} will be permanently deleted.`}
+                        confirmLabel="Delete photo"
+                        action={deleteShelfPhoto.bind(null, image.id)}
+                      />
+                    )}
+                  </div>
                 </CardFooter>
               </Card>
             );
