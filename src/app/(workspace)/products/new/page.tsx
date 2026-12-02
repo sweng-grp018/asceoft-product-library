@@ -5,7 +5,7 @@ import { requirePermission } from "@/modules/auth/server/permissions";
 
 async function RedirectToCreate() {
   await requirePermission("products:create");
-  redirect("/products?new=1");
+  return redirect("/products?new=1");
 }
 
 export default function NewProduct() {
