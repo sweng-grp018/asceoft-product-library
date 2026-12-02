@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
@@ -16,7 +16,7 @@ import {
 import { createAiClient, detectionResult, embeddingResult, MATCH_THRESHOLD } from "../../lib/ai.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "./image-matches.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { productSorts, type ProductSort } from "./product-sort.js";
 import { buildProductPhotosWhere, productPhotoPageQuery } from "./product-photos-query.js";
 
@@ -64,6 +64,10 @@ const productInput = z.strictObject({
   brand: z.string().trim().max(100).optional().nullable(),
   category: z.string().trim().max(100).optional().nullable(),
   description: z.string().trim().max(5000).optional().nullable(),
+});
+const productCreateInput = z.strictObject({
+  ...productInput.shape,
+  sku: z.string().trim().max(100).optional(),
 });
 const uploadInput = z.object({ contentType: z.enum(IMAGE_TYPES) });
 const MAX_SEARCH_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -401,14 +405,40 @@ catalogRoutes.get("/:id", async (req, res) => {
 });
 
 catalogRoutes.post("/", authenticate, requirePermission("products:create"), async (req, res) => {
-  const input = productInput.safeParse(req.body);
+  const input = productCreateInput.safeParse(req.body);
   if (!input.success) {
     res.status(400).json({ error: "Invalid product", details: input.error.flatten() });
     return;
   }
-  const sku = `PH-GR-${randomUUID().toUpperCase()}`;
-  const product = await db.product.create({ data: { ...input.data, sku } });
-  res.status(201).json({ product });
+  const { sku: manualCode, ...details } = input.data;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const sku = manualCode || `PH-GR-${String(randomInt(100_000)).padStart(5, "0")}`;
+    try {
+      // The unique index also protects concurrent creates; retry only generated codes.
+      const product = await db.product.create({ data: { ...details, sku } });
+      res.status(201).json({ product });
+      return;
+    } catch (error) {
+      if (
+        manualCode ||
+        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+        error.code !== "P2002"
+      ) {
+        throw error;
+      }
+      const adapterError = error.meta?.driverAdapterError as
+        | { cause?: { constraint?: { fields?: string[]; index?: string } } }
+        | undefined;
+      const constraint = adapterError?.cause?.constraint;
+      const target = error.meta?.target ?? constraint?.fields ?? constraint?.index;
+      if (!(Array.isArray(target) ? target.includes("sku") : target === "Product_sku_key")) {
+        throw error;
+      }
+    }
+  }
+  res
+    .status(503)
+    .json({ error: "Could not assign a product code. Try again or enter one manually." });
 });
 
 catalogRoutes.patch("/:id", authenticate, requirePermission("products:edit"), async (req, res) => {
