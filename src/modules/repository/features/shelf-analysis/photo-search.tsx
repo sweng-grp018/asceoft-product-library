@@ -41,35 +41,30 @@ async function ShelfAnalysis() {
     images: { id: string; url: string; createdAt: string }[];
     serverInferenceEnabled: boolean;
   }>("/repository");
-  const products = serverInferenceEnabled && images.length ? await allProducts() : [];
+  const products = serverInferenceEnabled ? await allProducts() : [];
   return (
     <Card className="max-w-4xl border-line">
       <CardHeader>
         <CardTitle>Shelf photo</CardTitle>
         <CardDescription>
           {serverInferenceEnabled ? (
-            images.length ? (
-              <>
-                Choose a saved shelf photo from your gallery to find products. Need to scan a new
-                shelf? Upload it first in{" "}
-                <Link
-                  href="/repository?tab=shelf"
-                  className="font-medium text-brand underline underline-offset-2"
-                >
-                  Shelf photos
-                </Link>
-                .
-              </>
-            ) : (
-              "No saved shelf photos yet. Add one in Shelf photos to find products."
-            )
+            <>
+              Take a new shelf photo with your camera or choose a saved photo from{" "}
+              <Link
+                href="/repository?tab=shelf"
+                className="font-medium text-brand underline underline-offset-2"
+              >
+                Shelf photos
+              </Link>{" "}
+              to find products.
+            </>
           ) : (
             "Photo search is unavailable right now. You can still save and view shelf photos."
           )}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {serverInferenceEnabled && images.length ? (
+        {serverInferenceEnabled ? (
           <ShelfAnalysisForm
             images={images.map(({ id, url, createdAt }) => ({
               id,

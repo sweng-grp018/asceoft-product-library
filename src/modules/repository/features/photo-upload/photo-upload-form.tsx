@@ -5,9 +5,10 @@ import { ImagePlus, LoaderCircle } from "lucide-react";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PhotoFileInput } from "@/components/photo-file-input";
+import { CameraCapture } from "@/components/camera-capture";
 import { Button } from "@/components/ui/button";
 import { uploadPhoto } from "./upload-photo";
-import { validateImageFile } from "@/lib/image";
+import { IMAGE_MAX_BYTES, validateImageFile } from "@/lib/image";
 
 function photoProblem(file: File) {
   return (
@@ -31,15 +32,12 @@ export function PhotoUploadForm({
   const [progress, setProgress] = useState({ current: 0, total: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
   const uploading = useRef(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (uploading.current) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const files = data
-      .getAll("image")
-      .filter((file): file is File => file instanceof File && Boolean(file.name));
-    if (!files.length) return;
+
+  async function uploadFiles(
+    files: File[],
+    options?: { capturedAt?: string; resetForm?: () => void },
+  ) {
+    if (!files.length || uploading.current) return;
     uploading.current = true;
     setPending(true);
     setErrors([]);
@@ -57,7 +55,7 @@ export function PhotoUploadForm({
           continue;
         }
         try {
-          await uploadPhoto(file, productId);
+          await uploadPhoto(file, productId, { capturedAt: options?.capturedAt });
           saved += 1;
           onSaved?.();
         } catch {
@@ -67,7 +65,7 @@ export function PhotoUploadForm({
           );
         }
       }
-      if (!failedFiles.length) form.reset();
+      if (!failedFiles.length) options?.resetForm?.();
       else if (productId && inputRef.current) {
         const remaining = new DataTransfer();
         for (const file of failedFiles) remaining.items.add(file);
@@ -83,6 +81,16 @@ export function PhotoUploadForm({
       uploading.current = false;
       setPending(false);
     }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const files = data
+      .getAll("image")
+      .filter((file): file is File => file instanceof File && Boolean(file.name));
+    await uploadFiles(files, { resetForm: () => form.reset() });
   }
   return (
     <form onSubmit={submit}>
@@ -142,14 +150,35 @@ export function PhotoUploadForm({
             {message}
           </p>
         )}
-        <Button type="submit" variant="brand" size="xl" disabled={pending} className="w-fit">
-          {pending ? (
-            <LoaderCircle className="animate-spin" data-icon="inline-start" />
-          ) : (
-            <ImagePlus data-icon="inline-start" />
-          )}
-          {pending ? (progress.total > 1 ? "Saving photos…" : "Saving photo…") : "Save photo"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" variant="brand" size="xl" disabled={pending} className="w-fit">
+            {pending ? (
+              <LoaderCircle className="animate-spin" data-icon="inline-start" />
+            ) : (
+              <ImagePlus data-icon="inline-start" />
+            )}
+            {pending ? (progress.total > 1 ? "Saving photos…" : "Saving photo…") : "Save photo"}
+          </Button>
+          <CameraCapture
+            label="Take photo"
+            confirmLabel="Save photo"
+            title={productId ? "Take a product reference photo" : "Take a shelf photo"}
+            description={
+              productId
+                ? "Snap a clear photo of the product pack on a plain background."
+                : "Point your camera at the shelf and snap a clear photo."
+            }
+            maxBytes={IMAGE_MAX_BYTES}
+            maxDimension={1920}
+            filenamePrefix={productId ? "reference-photo" : "shelf-photo"}
+            disabled={pending}
+            onCapture={(file) =>
+              uploadFiles([file], {
+                capturedAt: productId ? undefined : new Date().toISOString(),
+              })
+            }
+          />
+        </div>
       </FieldGroup>
     </form>
   );

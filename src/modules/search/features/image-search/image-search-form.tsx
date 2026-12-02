@@ -15,6 +15,7 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { PhotoFileInput } from "@/components/photo-file-input";
+import { CameraCapture } from "@/components/camera-capture";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { PhotoPreviewContent } from "@/components/photo-preview-content";
@@ -117,6 +118,28 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
     setMinConfidenceInput("80");
   }
 
+  function selectPhotoFile(photo: File | null, syncInput: boolean) {
+    const error = photo ? validateImageFile(photo, MAX_SEARCH_IMAGE_BYTES) : null;
+    setFileError(error);
+    setSelectedPhoto(photo && !error ? photo : null);
+    setResult({});
+    clearSubmittedView();
+
+    if (syncInput && inputRef.current) {
+      if (photo && !error) {
+        try {
+          const transfer = new DataTransfer();
+          transfer.items.add(photo);
+          inputRef.current.files = transfer.files;
+        } catch {
+          // Some restricted mobile webviews disallow assigning input.files; `selectedPhoto` state still holds the File.
+        }
+      } else {
+        inputRef.current.value = "";
+      }
+    }
+  }
+
   if (!enabled) {
     return (
       <p className="rounded-xl border border-line bg-card p-5 text-sm text-ink-muted">
@@ -159,7 +182,9 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
       <Card className="w-full border-line">
         <CardHeader>
           <CardTitle>Search by image</CardTitle>
-          <CardDescription>Choose a clear photo of one or more products.</CardDescription>
+          <CardDescription>
+            Upload a photo or take one with your camera to find matching products.
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
           <form
@@ -167,7 +192,13 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
             onSubmit={(event) => {
               event.preventDefault();
               const data = new FormData(event.currentTarget);
-              const photo = data.get("photo");
+              const formPhoto = data.get("photo");
+              const photo =
+                selectedPhoto ??
+                (formPhoto instanceof File && formPhoto.size > 0 ? formPhoto : null);
+              if (photo && (!(formPhoto instanceof File) || formPhoto.size === 0)) {
+                data.set("photo", photo);
+              }
               const searchUrl =
                 photo instanceof File && photo.size > 0 ? URL.createObjectURL(photo) : null;
 
@@ -195,24 +226,35 @@ export function ImageSearchForm({ enabled, signedIn }: { enabled: boolean; signe
             <FieldGroup>
               <Field data-invalid={Boolean(fileError || result.error)}>
                 <FieldLabel htmlFor="query-photo">Product photo</FieldLabel>
-                <PhotoFileInput
-                  ref={inputRef}
-                  id="query-photo"
-                  name="photo"
-                  accept="image/jpeg,image/png,image/webp"
-                  aria-describedby="query-photo-hint"
-                  aria-invalid={Boolean(fileError || result.error)}
-                  required
-                  disabled={!ready || pending}
-                  onChange={(event) => {
-                    const photo = event.currentTarget.files?.[0];
-                    const error = photo ? validateImageFile(photo, MAX_SEARCH_IMAGE_BYTES) : null;
-                    setFileError(error);
-                    setSelectedPhoto(photo && !error ? photo : null);
-                    setResult({});
-                    clearSubmittedView();
-                  }}
-                />
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <PhotoFileInput
+                    ref={inputRef}
+                    id="query-photo"
+                    name="photo"
+                    accept="image/jpeg,image/png,image/webp"
+                    aria-describedby="query-photo-hint"
+                    aria-invalid={Boolean(fileError || result.error)}
+                    required={!selectedPhoto}
+                    disabled={!ready || pending}
+                    className="min-w-0 flex-1"
+                    onChange={(event) => {
+                      const photo = event.currentTarget.files?.[0] ?? null;
+                      selectPhotoFile(photo, false);
+                    }}
+                  />
+                  <CameraCapture
+                    label="Take photo"
+                    confirmLabel="Use photo"
+                    title="Take a product photo"
+                    description="Center the product or shelf in frame for clearer matches."
+                    maxBytes={MAX_SEARCH_IMAGE_BYTES}
+                    maxDimension={1600}
+                    filenamePrefix="product-photo"
+                    size="default"
+                    disabled={!ready || pending}
+                    onCapture={(file) => selectPhotoFile(file, true)}
+                  />
+                </div>
                 <FieldDescription id="query-photo-hint">
                   JPG, PNG, or WebP up to 3 MB.
                 </FieldDescription>
