@@ -66,8 +66,8 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
                     <Input
                       className="h-11"
                       id={`product-${key}`}
-                      name={key === "sku" ? undefined : key}
-                      readOnly={key === "sku"}
+                      name={key === "sku" && product ? undefined : key}
+                      readOnly={key === "sku" && Boolean(product)}
                       required={key === "name"}
                       maxLength={key === "name" ? 200 : 100}
                       defaultValue={product?.[key] ?? ""}

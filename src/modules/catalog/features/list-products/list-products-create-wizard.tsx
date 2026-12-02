@@ -62,6 +62,8 @@ export function ListProductsCreateWizard({
 
     if (!draft.name.trim()) next.name = "A product name is required.";
     if (!draft.brand.trim()) next.brand = "A brand is required.";
+    if (draft.sku.trim().length > 100)
+      next.sku = "Use at most 100 characters for the product code.";
 
     setErrors(next);
     return Object.keys(next).length === 0;
