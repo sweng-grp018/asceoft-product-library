@@ -17,7 +17,8 @@ export function ProductDetailsView({
   canPrepare = false,
   publicView = false,
   fromImageSearch = false,
-  photoLibraryPage,
+  fromPhotoSearch = false,
+  photoLibraryHref,
 }: {
   product: Product;
   photos?: { id: string; url: string | null }[];
@@ -27,14 +28,16 @@ export function ProductDetailsView({
   canPrepare?: boolean;
   publicView?: boolean;
   fromImageSearch?: boolean;
-  photoLibraryPage?: number;
+  fromPhotoSearch?: boolean;
+  photoLibraryHref?: string;
 }) {
   return (
     <div className="flex flex-col gap-6">
       <ProductDetailsBackLink
         publicView={publicView}
         fromImageSearch={fromImageSearch}
-        photoLibraryPage={photoLibraryPage}
+        fromPhotoSearch={fromPhotoSearch}
+        photoLibraryHref={photoLibraryHref}
       />
       {publicView && (
         <PageHeading

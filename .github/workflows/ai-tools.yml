@@ -2,12 +2,12 @@ name: Standalone AI tooling
 
 on:
   pull_request:
-    branches: [development, "release/**", main]
+    branches: [development, main]
     paths:
       - "services/**"
       - ".github/workflows/ai-tools.yml"
   push:
-    branches: [development, "release/**", main]
+    branches: [development, "hotfix/**", main]
     paths:
       - "services/**"
       - ".github/workflows/ai-tools.yml"

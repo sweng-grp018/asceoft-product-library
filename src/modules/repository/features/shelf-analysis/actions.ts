@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { api, type Match } from "@/lib/api";
 import { auth } from "@/modules/auth/server/session";
@@ -15,16 +16,17 @@ export async function correctMatch(
   searchId: string,
   matchId: string,
   data: FormData,
-): Promise<ActionResult> {
+): Promise<ActionResult & { match?: Match }> {
   try {
     await requireShelfPermission("matches:correct", "Only workspace admins can correct matches");
     const input = String(data.get("productId") ?? "");
     const productId = input ? z.uuid().parse(input) : null;
-    await api(
+    const response = await api<{ match: Match }>(
       `/repository/searches/${z.uuid().parse(searchId)}/matches/${z.uuid().parse(matchId)}`,
       { method: "PATCH", data: { productId } },
     );
-    return { message: "Product choice saved." };
+    revalidatePath("/repository");
+    return { message: "Product choice saved.", match: response.match };
   } catch (error) {
     return actionError(error);
   }
@@ -33,7 +35,7 @@ export async function correctMatch(
 type ShelfSearchState = ActionResult & {
   searchId?: string;
   imageId?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
   width?: number;
   height?: number;
   matches?: Match[];
@@ -48,7 +50,7 @@ export async function analyzeSelectedShelf(
     const imageId = z.uuid().parse(data.get("imageId"));
     const response = await api<{
       searchId: string;
-      imageUrl?: string;
+      imageUrl?: string | null;
       width?: number;
       height?: number;
       matches: Match[];
@@ -56,6 +58,7 @@ export async function analyzeSelectedShelf(
       method: "POST",
       timeout: 125000,
     });
+    revalidatePath("/repository");
     return { imageId, ...response };
   } catch (error) {
     return actionError(error);

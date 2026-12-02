@@ -5,14 +5,25 @@ import { currentAccount } from "@/modules/auth/server/viewer";
 import { can } from "@/modules/auth/server/permissions";
 import { ProductDetailsView } from "@/modules/catalog/components/product-details";
 import { PageLoading } from "@/components/layout/page-loading";
-import { parsePhotoPage } from "@/modules/repository/features/photo-library/photo-library-location";
+import {
+  parsePhotoPage,
+  parseProductPhotoQuery,
+  parseProductPhotoStatus,
+  photoLibraryHref,
+} from "@/modules/repository/features/photo-library/photo-library-location";
+
 type Props = {
   params: Promise<{ productId: string }>;
-  searchParams: Promise<{ from?: string; page?: string | string[] }>;
+  searchParams: Promise<{
+    from?: string;
+    page?: string | string[];
+    q?: string | string[];
+    status?: string | string[];
+  }>;
 };
 
 async function Details({ params, searchParams }: Props) {
-  const [{ productId }, { from, page }] = await Promise.all([params, searchParams]);
+  const [{ productId }, { from, page, q, status }] = await Promise.all([params, searchParams]);
   try {
     const [result, account, photoResult] = await Promise.all([
       api<{
@@ -30,7 +41,16 @@ async function Details({ params, searchParams }: Props) {
         product={result.product}
         photos={photoResult.images}
         catalogImageUrl={result.catalogImageUrl}
-        photoLibraryPage={from === "photos" ? parsePhotoPage(page) : undefined}
+        fromPhotoSearch={from === "photo-search"}
+        photoLibraryHref={
+          from === "photos"
+            ? photoLibraryHref("products", {
+                page: parsePhotoPage(page),
+                q: parseProductPhotoQuery(q),
+                status: parseProductPhotoStatus(status),
+              })
+            : undefined
+        }
         canEdit={can(account?.role, "products:edit")}
         canManageReferenceImages={can(account?.role, "reference-images:manage")}
         canPrepare={result.serverInferenceEnabled && can(account?.role, "indexing:run")}

@@ -40,9 +40,9 @@ export const storePages: StorePage[] = [
     icon: Images,
     minRole: "STAFF",
     purpose:
-      "Use Shelf photos to upload or review photos and Product photos to find reference photos.",
-    example: "Open Photo search to find products in a saved photo when analysis is available.",
-    keywords: "photo search shelf photos product photos",
+      "Save store shelf photos to scan, manage reference product photos, search by photo, or review recent search history.",
+    example: "Upload a shelf photo, run a scan, or review saved match corrections.",
+    keywords: "photo search shelf photos product photos reference photos lookup scan history",
   },
   {
     label: "Staff",
@@ -56,11 +56,11 @@ export const storePages: StorePage[] = [
 
 export const accountPages = [
   {
-    label: "Browse products",
+    label: "Browse Public Catalog",
     href: "/search",
     icon: ArrowUpRight,
-    purpose: "Search the public catalog by name, brand, or product code.",
-    example: "Search for a product and sort the results by name or date added.",
+    purpose: "Preview the public catalog by name, brand, or product code.",
+    example: "See what signed-out visitors and browsing accounts see on the public catalog.",
   },
   {
     label: "Profile",

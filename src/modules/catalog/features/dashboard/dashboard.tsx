@@ -64,7 +64,7 @@ export function DashboardView({
         </p>
         {canCreate && (
           <Button asChild variant="outline" size="xl">
-            <Link href="/products/new">
+            <Link href="/products?new=1">
               <Plus data-icon="inline-start" />
               Add product
             </Link>

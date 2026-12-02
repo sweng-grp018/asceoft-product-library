@@ -12,6 +12,7 @@ const input = z.object({
   category: z.string().trim().max(100),
   description: z.string().trim().max(5000),
 });
+const createInput = z.object({ ...input.shape, sku: z.string().trim().max(100).optional() });
 export async function saveCatalogProduct(
   raw: unknown,
   productId?: string,
@@ -25,7 +26,7 @@ export async function saveCatalogProduct(
         : "Staff access is required to add products.",
     };
   }
-  const parsed = input.safeParse(raw);
+  const parsed = (productId ? input : createInput).safeParse(raw);
   if (!parsed.success) return { error: "Enter a product name and check the field lengths." };
   try {
     const path = productId ? `/products/${z.uuid().parse(productId)}` : "/products";

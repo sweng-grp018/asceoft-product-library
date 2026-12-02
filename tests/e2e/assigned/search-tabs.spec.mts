@@ -49,7 +49,7 @@ test("search tabs keep an unsubmitted upload and name-search progress", async ({
   await expect(preview).toBeVisible();
   await page.getByRole("link", { name: "Open workspace", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  const browseProducts = page.getByRole("link", { name: "Browse products", exact: true });
+  const browseProducts = page.getByRole("link", { name: "Browse Public Catalog", exact: true });
   const sidebarToggle = page.getByRole("button", { name: "Toggle Sidebar", exact: true });
   await expect(sidebarToggle).toBeVisible();
   if (!(await browseProducts.isVisible())) {

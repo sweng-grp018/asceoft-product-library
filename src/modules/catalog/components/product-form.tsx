@@ -60,12 +60,13 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
             <FieldGroup className="gap-5">
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel htmlFor="product-sku">Product code (read only)</FieldLabel>
+                  <FieldLabel htmlFor="product-sku">Product code</FieldLabel>
                   <Input
                     className="h-11"
                     id="product-sku"
-                    readOnly
-                    value={product?.sku ?? ""}
+                    name={product ? undefined : "sku"}
+                    readOnly={Boolean(product)}
+                    defaultValue={product?.sku ?? ""}
                     placeholder="Assigned when saved"
                   />
                 </Field>
