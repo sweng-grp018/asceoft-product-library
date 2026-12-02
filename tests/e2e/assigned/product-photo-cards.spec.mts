@@ -60,7 +60,7 @@ test("Product photos cards show active previews and keep the selected page when 
   await panel.getByRole("button", { name: "Next" }).click();
   await expect(page).toHaveURL(/\/repository\?tab=products&page=2$/);
   const card = cards.filter({ hasText: saved.name });
-  await expect(card.getByText("4 saved photos")).toBeVisible();
+  await expect(card.getByText("4 reference photos")).toBeVisible();
   await expect(card.getByRole("img")).toHaveCount(3);
   const cover = card.getByRole("img", { name: saved.name + " photo 1" });
   await expect(cover).toHaveAttribute("src", /\/cover\.png\?/);
@@ -74,10 +74,28 @@ test("Product photos cards show active previews and keep the selected page when 
   await card.getByRole("link", { name: "View product and photos" }).click();
   await expect(page).toHaveURL(/\?from=photos&page=2$/);
   await page.reload();
-  await page.getByRole("link", { name: "Back to Photos" }).click();
+  await page.getByRole("link", { name: "Back to Product photos" }).click();
   await expect(page).toHaveURL(/\/repository\?tab=products&page=2$/);
   await expect(card).toBeVisible();
   await panel.getByRole("button", { name: "Previous" }).click();
   await expect(page).toHaveURL(/\/repository\?tab=products$/);
   await expect(cards).toHaveCount(12);
+
+  await panel.getByLabel("Search product photos by code, name, or brand").fill(`${key}-SAVED`);
+  await panel.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/repository\\?tab=products&q=${key}-SAVED$`));
+  await expect(cards).toHaveCount(1);
+  await expect(card).toBeVisible();
+
+  await panel.getByLabel("Filter by photo search status").selectOption("not-ready");
+  await expect(page).toHaveURL(
+    new RegExp(`/repository\\?tab=products&q=${key}-SAVED&status=not-ready$`),
+  );
+  await card.getByRole("link", { name: "View product and photos" }).click();
+  await expect(page).toHaveURL(new RegExp(`\\?from=photos&q=${key}-SAVED&status=not-ready$`));
+  await page.getByRole("link", { name: "Back to Product photos" }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/repository\\?tab=products&q=${key}-SAVED&status=not-ready$`),
+  );
+  await expect(card).toBeVisible();
 });

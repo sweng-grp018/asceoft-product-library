@@ -13,8 +13,9 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/modules/catalog/features/list-products/status-pill";
-import { photoLibraryHref } from "./photo-library-location";
+import { photoLibraryHref, type ProductPhotoStatus } from "./photo-library-location";
 import { ProductPhotosPagination } from "./product-photos-pagination";
+import { ProductPhotosToolbar } from "./product-photos-toolbar";
 
 type Preview = { id: string; url: string | null };
 type ProductPhotoPage = {
@@ -24,20 +25,48 @@ type ProductPhotoPage = {
     catalogPhoto: Preview | null;
   })[];
   total: number;
+  catalogTotal: number;
   ready: number;
   page: number;
   pageSize: number;
 };
 
-export async function ProductPhotos({ page }: { page: number }) {
-  const result = await api<ProductPhotoPage>(`/products/photos?page=${page}`);
-  if (result.page !== page) redirect(photoLibraryHref("products", result.page));
+export async function ProductPhotos({
+  page,
+  query = "",
+  status = "all",
+}: {
+  page: number;
+  query?: string;
+  status?: ProductPhotoStatus;
+}) {
+  const params = new URLSearchParams({ page: String(page) });
+  if (query) params.set("q", query);
+  if (status !== "all") params.set("status", status);
+
+  const result = await api<ProductPhotoPage>(`/products/photos?${params.toString()}`);
+  if (result.page !== page) {
+    redirect(photoLibraryHref("products", { page: result.page, q: query, status }));
+  }
+
+  const hasFilters = Boolean(query) || status !== "all";
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-ink-muted">
-        {result.ready} of {result.total} products are ready for photo search.
-      </p>
+      <div className="flex flex-col gap-1">
+        <p className="text-sm text-ink-muted">
+          Reference pack photos attached to each product. Lensistry matches against these photos
+          during photo search.
+        </p>
+        <p className="text-sm text-ink-muted">
+          {result.ready} of {result.catalogTotal} products are ready for photo search.
+          {hasFilters &&
+            ` Showing ${result.total} matching ${result.total === 1 ? "product" : "products"}.`}
+        </p>
+      </div>
+
+      <ProductPhotosToolbar key={`${query}:${status}`} initialQuery={query} status={status} />
+
       {result.products.length ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {result.products.map((product) => {
@@ -47,7 +76,11 @@ export async function ProductPhotos({ page }: { page: number }) {
               : catalogPhoto
                 ? [catalogPhoto]
                 : [];
-            const detailHref = `/products/${product.id}?from=photos${page > 1 ? `&page=${page}` : ""}`;
+            const detailParams = new URLSearchParams({ from: "photos" });
+            if (page > 1) detailParams.set("page", String(page));
+            if (query) detailParams.set("q", query);
+            if (status !== "all") detailParams.set("status", status);
+            const detailHref = `/products/${product.id}?${detailParams.toString()}`;
 
             return (
               <Card key={product.id} className="border-line">
@@ -99,8 +132,9 @@ export async function ProductPhotos({ page }: { page: number }) {
                     )}
                   </div>
                   <p className="text-sm text-ink-muted">
-                    {!photos.length && catalogPhoto && "Catalog photo · "}
-                    {photoCount} {photoCount === 1 ? "saved photo" : "saved photos"}
+                    {!photos.length && catalogPhoto
+                      ? "Catalog cover only · 0 reference photos"
+                      : `${photoCount} ${photoCount === 1 ? "reference photo" : "reference photos"}`}
                   </p>
                 </CardContent>
                 <CardFooter className="mt-auto">
@@ -115,6 +149,16 @@ export async function ProductPhotos({ page }: { page: number }) {
             );
           })}
         </div>
+      ) : hasFilters ? (
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-line p-8">
+          <p className="text-sm font-medium text-brand-ink">No matching products</p>
+          <p className="text-sm text-ink-muted">
+            Try a different product code, name, brand, or readiness filter.
+          </p>
+          <Button asChild variant="outline" size="sm">
+            <Link href={photoLibraryHref("products")}>Clear filters</Link>
+          </Button>
+        </div>
       ) : (
         <p className="text-sm text-ink-muted">
           Add a product first, then save a clear photo of its pack.
@@ -127,6 +171,8 @@ export async function ProductPhotos({ page }: { page: number }) {
           page={page}
           pageCount={Math.ceil(result.total / result.pageSize)}
           pageSize={result.pageSize}
+          query={query}
+          status={status}
         />
       )}
     </div>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Check, Images, Package } from "lucide-react";
+import { Check, ImagePlus, Images, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,12 +46,14 @@ export function ShelfPhotoPickerDialog({
   images,
   selectedId,
   onSelect,
+  onRequestUpload,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   images: ShelfPhotoOption[];
   selectedId: string;
   onSelect: (id: string) => void;
+  onRequestUpload?: () => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -59,14 +61,7 @@ export function ShelfPhotoPickerDialog({
         <DialogHeader className="pr-8">
           <DialogTitle>Choose a shelf photo</DialogTitle>
           <DialogDescription>
-            Select a photo from your Photos gallery. To scan a new shelf, upload it in{" "}
-            <Link
-              href="/repository?tab=shelf"
-              className="font-medium text-brand underline underline-offset-2"
-            >
-              Photos
-            </Link>{" "}
-            first.
+            Select a saved photo from your shelf gallery, or upload a new shelf photo to scan.
           </DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[58dvh] grid-cols-1 gap-4 overflow-y-auto p-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -109,12 +104,26 @@ export function ShelfPhotoPickerDialog({
           })}
         </div>
         <DialogFooter className="sm:justify-between">
-          <Button asChild variant="outline">
-            <Link href="/repository?tab=shelf">
-              <Images data-icon="inline-start" />
-              Upload in Photos
-            </Link>
-          </Button>
+          {onRequestUpload ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onOpenChange(false);
+                onRequestUpload();
+              }}
+            >
+              <ImagePlus data-icon="inline-start" />
+              Upload new shelf photo
+            </Button>
+          ) : (
+            <Button asChild variant="outline">
+              <Link href="/repository?tab=shelf">
+                <Images data-icon="inline-start" />
+                Upload in Photos
+              </Link>
+            </Button>
+          )}
           <DialogClose asChild>
             <Button type="button" variant="outline">
               Close

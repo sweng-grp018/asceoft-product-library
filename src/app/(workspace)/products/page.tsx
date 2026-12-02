@@ -4,7 +4,7 @@ import { can } from "@/modules/auth/server/permissions";
 import { productPage, catalogRow } from "@/modules/catalog/server/products";
 
 export const metadata: Metadata = { title: "Products" };
-type Props = { searchParams: Promise<{ q?: string; page?: string }> };
+type Props = { searchParams: Promise<{ q?: string; page?: string; new?: string }> };
 
 export default function Products(props: Props) {
   return (
@@ -28,12 +28,13 @@ async function ProductList({ searchParams }: Props) {
   const [result, account] = await Promise.all([productPage(q, page), currentAccount()]);
   return (
     <ListProducts
-      key={`${q}:${page}`}
+      key={`${q}:${page}:${params.new ?? ""}`}
       initialRows={result.products.map(catalogRow)}
       total={result.total}
       page={result.page}
       pageSize={result.pageSize}
       initialQuery={q}
+      initialCreate={params.new === "1"}
       canCreate={can(account?.role, "products:create")}
       canEdit={can(account?.role, "products:edit")}
       canManageReferenceImages={can(account?.role, "reference-images:manage")}
