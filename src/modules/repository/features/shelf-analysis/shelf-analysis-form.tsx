@@ -287,6 +287,8 @@ export function ShelfAnalysisForm({
           searchId={searchId}
           imageUrl={resultImageUrl ?? null}
           imageAlt="Analyzed shelf photo"
+          imageWidth={result.width}
+          imageHeight={result.height}
           matches={matches}
           products={products}
           canCorrectMatches={canCorrectMatches}

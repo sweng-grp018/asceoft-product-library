@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { AnnotatedShelfPhoto } from "./annotated-shelf-photo";
 import { correctMatch } from "./actions";
 import {
@@ -24,6 +25,8 @@ export function ShelfResultInspector({
   searchId,
   imageUrl,
   imageAlt,
+  imageWidth,
+  imageHeight,
   ariaLabel = "Shelf photo results",
   matches,
   products,
@@ -33,6 +36,8 @@ export function ShelfResultInspector({
   searchId: string;
   imageUrl: string | null;
   imageAlt: string;
+  imageWidth?: number;
+  imageHeight?: number;
   ariaLabel?: string;
   matches: Match[];
   products: ProductChoice[];
@@ -170,37 +175,48 @@ export function ShelfResultInspector({
                     </Badge>
                   </div>
 
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                    {match.product ? (
-                      <div className="flex min-w-0 flex-wrap items-baseline gap-2">
-                        <Link
-                          href={`/products/${match.product.id}`}
-                          className="truncate font-medium text-brand hover:underline"
-                          onClick={(event) => event.stopPropagation()}
-                        >
-                          {match.product.name}
-                        </Link>
-                        <span className="font-mono text-ink-muted">{match.product.sku}</span>
-                      </div>
-                    ) : (
-                      <span className="text-ink-muted">No catalog match</span>
-                    )}
-                    {similarity && (
-                      <span className="font-mono text-ink-muted tabular-nums">
-                        Similarity {similarity}
-                      </span>
-                    )}
-                  </div>
-
-                  {canCorrectMatches && (
-                    <MatchChoice
-                      searchId={searchId}
-                      matchId={match.id}
-                      productId={match.productId}
-                      products={products}
-                      onMatchUpdated={onMatchUpdated}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                    <DetectedCropThumbnail
+                      imageUrl={imageUrl}
+                      boundingBox={match.boundingBox}
+                      imageWidth={imageWidth}
+                      imageHeight={imageHeight}
+                      itemNumber={index + 1}
                     />
-                  )}
+                    <div className="flex min-w-0 flex-1 flex-col gap-3">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                        {match.product ? (
+                          <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+                            <Link
+                              href={`/products/${match.product.id}`}
+                              className="truncate font-medium text-brand hover:underline"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              {match.product.name}
+                            </Link>
+                            <span className="font-mono text-ink-muted">{match.product.sku}</span>
+                          </div>
+                        ) : (
+                          <span className="text-ink-muted">No catalog match</span>
+                        )}
+                        {similarity && (
+                          <span className="font-mono text-ink-muted tabular-nums">
+                            Similarity {similarity}
+                          </span>
+                        )}
+                      </div>
+
+                      {canCorrectMatches && (
+                        <MatchChoice
+                          searchId={searchId}
+                          matchId={match.id}
+                          productId={match.productId}
+                          products={products}
+                          onMatchUpdated={onMatchUpdated}
+                        />
+                      )}
+                    </div>
+                  </div>
                 </section>
               );
             })}
@@ -272,7 +288,7 @@ function MatchChoice({
           </p>
         )}
         <Button type="submit" variant="outline" size="sm" disabled={pending} className="w-fit">
-          {pending ? "Saving…" : "Save choice"}
+          {pending ? "Saving…" : "Save product choice"}
         </Button>
       </FieldGroup>
     </form>
