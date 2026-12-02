@@ -13,6 +13,7 @@ for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
       const sheet = page.getByRole("dialog", { name: "Add product", exact: true });
       await expect(sheet).toBeVisible();
       await sheet.getByLabel(/Product name/).fill(key);
+      await sheet.getByLabel(/Brand/).fill("Test");
       await sheet.getByRole("button", { name: "Continue", exact: true }).click();
       if (role === "ADMIN") {
         await sheet.getByRole("button", { name: "Continue", exact: true }).click();

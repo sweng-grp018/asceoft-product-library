@@ -43,7 +43,7 @@ test("Photos remembers its tab and product details return to the originating pag
         .click();
       await expect(page).toHaveURL(/\/products\/[^/?]+\?from=photos$/);
       await page.reload();
-      await page.getByRole("link", { name: "Back to Photos" }).click();
+      await page.getByRole("link", { name: "Back to Product photos" }).click();
       const productPhotos = page.getByRole("tab", { name: "Product photos" });
       await expect(productPhotos).toHaveAttribute("aria-selected", "true");
 
@@ -130,7 +130,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
           await page.keyboard.press("Escape");
           await page.getByRole("tab", { name: "Photo search" }).click();
           await expect(page).toHaveURL(/\/repository\?tab=search$/);
-          await expect(page.getByRole("link", { name: "Search by image" })).toBeVisible();
+          await expect(page.getByRole("tab", { name: "Quick photo lookup" })).toBeVisible();
         }
         await page.goto("/detection");
         await expect(page).toHaveURL(internal ? /\/repository\?tab=search$/ : /\/search$/);
