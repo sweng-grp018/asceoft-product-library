@@ -1,5 +1,8 @@
 import { test, expect, type Role } from "../../support/qa.mjs";
 
+const productsUrl = new URL("/products", process.env.API_INTERNAL_URL ?? "http://localhost:4000")
+  .href;
+
 for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
   test.describe(role, () => {
     test.use({ role });
@@ -19,13 +22,15 @@ for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
         await sheet.getByRole("button", { name: "Continue", exact: true }).click();
       }
       await sheet.getByRole("button", { name: "Create product", exact: true }).click();
-      await expect.poll(() => db.product.count({ where: { name: key } })).toBe(1);
       await expect(page.getByText(`${key} saved.`, { exact: true })).toBeVisible();
+      await expect(sheet).toBeHidden();
+      await expect(page.getByRole("link", { name: key, exact: true })).toBeVisible();
+      await expect.poll(() => db.product.count({ where: { name: key } })).toBe(1);
     });
     test("only Admin may edit the product", async ({ page, account, key, db }) => {
       const product = await db.product.create({ data: { sku: key, name: key } });
       const headers = account.headers;
-      const url = "http://localhost:4000/products/" + product.id;
+      const url = productsUrl + "/" + product.id;
       const edit = await page.request.patch(url, { headers, data: { name: key + " revised" } });
       expect(edit.status()).toBe(role === "ADMIN" ? 200 : 403);
       expect((await db.product.findUniqueOrThrow({ where: { id: product.id } })).name).toBe(
@@ -35,16 +40,14 @@ for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
     test("only Admin may permanently delete a product", async ({ page, account, key, db }) => {
       const product = await db.product.create({ data: { sku: key, name: key } });
       const headers = account.headers;
-      const url = "http://localhost:4000/products/" + product.id;
+      const url = productsUrl + "/" + product.id;
       const deletion = await page.request.delete(url, { headers });
       expect(deletion.status()).toBe(role === "ADMIN" ? 204 : 403);
       const remaining = await db.product.findUnique({ where: { id: product.id } });
       if (role === "ADMIN") expect(remaining).toBeNull();
       else expect(remaining).toEqual(product);
       expect((await page.request.get(url)).status()).toBe(role === "ADMIN" ? 404 : 200);
-      const list = await (
-        await page.request.get("http://localhost:4000/products", { params: { q: key } })
-      ).json();
+      const list = await (await page.request.get(productsUrl, { params: { q: key } })).json();
       expect(list.total).toBe(role === "ADMIN" ? 0 : 1);
     });
   });
@@ -67,12 +70,10 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       const brand = form.getByRole("combobox", { name: /Brand/ });
       const options = form.getByRole("listbox");
 
-      await expect(form.getByLabel("Product code")).toBeEditable();
-      await expect(form.getByLabel("Product code")).toHaveAttribute(
-        "placeholder",
-        "Assigned when saved",
-      );
-      await expect(form.getByRole("button", { name: "Generate new code" })).toHaveCount(0);
+      const codeField = form.getByLabel("Product code (Read only)", { exact: true });
+      await expect(codeField).toHaveValue(/^PH-GR-\d{5}$/);
+      await expect(codeField).not.toBeEditable();
+      const previewedCode = await codeField.inputValue();
       await form.getByLabel(/Product name/).fill(key);
       await brand.click();
       await expect
@@ -107,92 +108,80 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       if (role === "ADMIN") {
         await form.getByRole("button", { name: "Continue", exact: true }).click();
       }
-      await expect(form.getByText("Assigned when saved", { exact: true })).toBeVisible();
+      await expect(form.getByText(previewedCode, { exact: true })).toBeVisible();
       await expect(form.getByText("Milk & dairy", { exact: true })).toBeVisible();
       await form.getByRole("button", { name: "Create product", exact: true }).click();
       await expect
         .poll(async () => (await db.product.findFirst({ where: { name: key } }))?.category)
         .toBe("Milk & dairy");
-      expect((await db.product.findFirstOrThrow({ where: { name: key } })).sku).toMatch(
-        /^PH-GR-\d{5}$/,
-      );
-    });
-
-    test("can create a product with a manually entered code", async ({ page, key, db }) => {
-      const manualCode = key + "-MANUAL";
-      await page.goto("/products?new=1");
-      const form = page.getByRole("dialog", { name: "Add product", exact: true });
-      await form.getByLabel("Product code").fill(manualCode);
-      await form.getByLabel(/Product name/).fill(key);
-      await form.getByLabel(/Brand/).fill("Test groceries");
-      await form.getByRole("button", { name: "Continue", exact: true }).click();
-      if (role === "ADMIN") {
-        await form.getByRole("button", { name: "Continue", exact: true }).click();
-      }
-      await expect(form.getByText(manualCode, { exact: true })).toBeVisible();
-      await form.getByRole("button", { name: "Create product", exact: true }).click();
-      await expect
-        .poll(async () => (await db.product.findFirst({ where: { name: key } }))?.sku)
-        .toBe(manualCode);
+      expect((await db.product.findFirstOrThrow({ where: { name: key } })).sku).toBe(previewedCode);
     });
   });
 }
 
-test("the products API preserves manual codes and rejects duplicates", async ({
+test("the add drawer refreshes a taken code and preserves the draft", async ({ page, key, db }) => {
+  await page.goto("/products?new=1");
+  const drawer = page.getByRole("dialog", { name: "Add product", exact: true });
+  const code = drawer.getByLabel("Product code (Read only)", { exact: true });
+  await expect(code).toHaveValue(/^PH-GR-\d{5}$/);
+  const takenCode = await code.inputValue();
+  await db.product.create({ data: { sku: takenCode, name: `${key} Other product` } });
+  await drawer.getByLabel(/Product name/).fill(key);
+  await drawer.getByLabel(/Brand/).fill("Test groceries");
+  await drawer.getByRole("button", { name: "Continue", exact: true }).click();
+  await drawer.getByRole("button", { name: "Continue", exact: true }).click();
+  const submit = drawer.getByRole("button", { name: "Create product", exact: true });
+  await submit.click();
+  await expect(drawer.getByRole("status")).toHaveText("Review the new product code before saving.");
+  await expect(drawer.getByText(takenCode, { exact: true })).toHaveCount(0);
+  await expect(drawer.getByText(key, { exact: true })).toBeVisible();
+  await submit.click();
+  await expect
+    .poll(async () => (await db.product.findFirst({ where: { name: key } }))?.sku)
+    .toMatch(/^PH-GR-\d{5}$/);
+});
+
+test("the products API rejects manually supplied codes on create and edit", async ({
   account,
   page,
   key,
   db,
 }) => {
-  const url = "http://localhost:4000/products";
   const headers = account.headers;
-  const supplied = await page.request.post(url, { headers, data: { sku: key, name: key } });
-  expect(supplied.status()).toBe(201);
-  const { product } = await supplied.json();
-  expect(product.sku).toBe(key);
+  const supplied = await page.request.post(productsUrl, { headers, data: { sku: key, name: key } });
+  expect(supplied.status()).toBe(400);
+  expect(await db.product.count({ where: { name: key } })).toBe(0);
+  const created = await page.request.post(productsUrl, { headers, data: { name: key } });
+  expect(created.status()).toBe(201);
+  const { product } = await created.json();
+  expect(product.sku).toMatch(/^PH-GR-\d{5}$/);
+
+  const changed = await page.request.patch(productsUrl + "/" + product.id, {
+    headers,
+    data: { sku: key, name: key + " revised" },
+  });
+  expect(changed.status()).toBe(400);
   expect(await db.product.findUniqueOrThrow({ where: { id: product.id } })).toMatchObject({
-    sku: key,
+    sku: product.sku,
     name: key,
   });
-
-  const duplicate = await page.request.post(url, {
-    headers,
-    data: { sku: key, name: key + " duplicate" },
-  });
-  expect(duplicate.status()).toBe(409);
-  expect(await db.product.count({ where: { sku: key } })).toBe(1);
-  expect(await db.product.count({ where: { name: key + " duplicate" } })).toBe(0);
 });
 
-for (const [label, sku] of [
-  ["omitted", undefined],
-  ["empty", ""],
-  ["whitespace", "   "],
-] as const) {
-  test(`the products API assigns a five-digit code when ${label} and locks it after creation`, async ({
-    account,
-    page,
-    key,
-    db,
-  }) => {
-    const url = "http://localhost:4000/products";
-    const headers = account.headers;
-    const created = await page.request.post(url, {
-      headers,
-      data: { name: key, ...(sku === undefined ? {} : { sku }) },
-    });
-    expect(created.status()).toBe(201);
-    const { product } = await created.json();
-    expect(product.sku).toMatch(/^PH-GR-\d{5}$/);
+test("the edit drawer and edit page display the stored code as read only", async ({
+  page,
+  key,
+  db,
+}) => {
+  const product = await db.product.create({ data: { sku: key, name: key } });
+  await page.goto(`/products?q=${key}`);
+  await page.getByRole("button", { name: `Edit ${key}`, exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Edit product", exact: true });
+  const drawerCode = drawer.getByLabel("Product code (Read only)", { exact: true });
+  await expect(drawerCode).toHaveValue(key);
+  await expect(drawerCode).not.toBeEditable();
 
-    const changed = await page.request.patch(url + "/" + product.id, {
-      headers,
-      data: { sku: key, name: key + " revised" },
-    });
-    expect(changed.status()).toBe(400);
-    expect(await db.product.findUniqueOrThrow({ where: { id: product.id } })).toMatchObject({
-      sku: product.sku,
-      name: key,
-    });
-  });
-}
+  await page.goto(`/products/${product.id}/edit`);
+  const pageCode = page.getByLabel("Product code (Read only)", { exact: true });
+  await expect(pageCode).toHaveValue(key);
+  await expect(pageCode).not.toBeEditable();
+});

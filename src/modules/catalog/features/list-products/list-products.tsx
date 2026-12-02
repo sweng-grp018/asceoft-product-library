@@ -12,10 +12,14 @@ import { ListProductsEditorSheet } from "./list-products-editor-sheet";
 import { ListProductsPagination } from "./list-products-pagination";
 import { ListProductsTable } from "./list-products-table";
 import { ListProductsToolbar } from "./list-products-toolbar";
-import type { CatalogDraft, CatalogEditor, CatalogRow } from "./list-products.types";
+import type {
+  CatalogDraft,
+  CatalogEditor,
+  CatalogRow,
+  CreateCatalogProduct,
+} from "./list-products.types";
 import { saveCatalogProduct, removeCatalogProduct } from "../product-management/save-product";
 import { uploadPhoto } from "@/modules/repository/features/photo-upload/upload-photo";
-import type { CatalogPhoto } from "./list-products.types";
 
 export function ListProducts({
   canCreate,
@@ -92,10 +96,14 @@ export function ListProducts({
       router.refresh();
     });
   }
-  function createProduct(draft: CatalogDraft, photos: CatalogPhoto[]) {
+  const createProduct: CreateCatalogProduct = (draft, photos, codeToken, onCodeUnavailable) => {
     if (pending) return;
     startTransition(async () => {
-      const result = await saveCatalogProduct(draft);
+      const result = await saveCatalogProduct(draft, undefined, codeToken);
+      if (result.codeUnavailable) {
+        onCodeUnavailable();
+        return;
+      }
       if (!result.product) {
         setToast({ message: result.error ?? "We could not save this product.", tone: "danger" });
         return;
@@ -112,9 +120,8 @@ export function ListProducts({
           tone: "danger",
         });
       }
-      router.refresh();
     });
-  }
+  };
   function confirmDelete() {
     if (!deleteTarget || pending) return;
     startTransition(async () => {

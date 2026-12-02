@@ -41,33 +41,14 @@ function errorProps(id: string, error?: string) {
   };
 }
 
-export function SkuField({
-  idPrefix,
-  value = "",
-  onChange,
-  error,
-}: {
-  idPrefix: string;
-  value?: string;
-  onChange?: (value: string) => void;
-  error?: string;
-}) {
+export function SkuField({ idPrefix, value }: { idPrefix: string; value: string }) {
   const id = `${idPrefix}-sku`;
 
   return (
-    <Field label="Product code" htmlFor={id} error={error}>
+    <Field label="Product code (Read only)" htmlFor={id}>
       <div className="relative">
         <QrCodeIcon aria-hidden className={sheetLeadingIconClass} />
-        <Input
-          id={id}
-          readOnly={!onChange}
-          value={value}
-          onChange={(event) => onChange?.(event.target.value)}
-          maxLength={100}
-          {...errorProps(id, error)}
-          placeholder="Assigned when saved"
-          className={cn(sheetFieldClass, "pl-10 font-mono")}
-        />
+        <Input id={id} readOnly value={value} className={cn(sheetFieldClass, "pl-10 font-mono")} />
       </div>
     </Field>
   );

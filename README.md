@@ -23,16 +23,16 @@ Standalone AI-powered product/SKU catalog and shelf-photo identification proof o
 
 Lensistry helps teams keep product details and photos in one place. Workspace admins maintain products and staff accounts. Staff browse products, save shelf photos and review the results of their current photo search. Visitors can browse products without signing in. A product code identifies one product and pack size.
 
-| Page            | Current behavior                                                                                                                                                                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Overview        | Counts and recent products come from PostgreSQL. Available to store managers only.                                                                                                                                                                                                   |
-| Products        | Search, pagination, create, edit and delete use the API and persist after reload. Staff and managers can add products; only managers can edit or remove them. Enter a product code or leave it blank for a unique `PH-GR-XXXXX` code (five digits). Codes are locked after creation. |
-| Photos          | Staff and managers can save shelf photos, open Photo search to scan shelf photos, and review recent search history and bounding boxes. Managers can manage reference photos and correct matches.                                                                                     |
-| Staff           | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                                                                                                                                                |
-| Profile         | Reads and saves the signed-in user’s real name and email.                                                                                                                                                                                                                            |
-| Browse products | Browse by name, brand, or product code without signing in. Sort by name or date added. Signed-in users can search with a product photo when the embedding service is configured.                                                                                                     |
-| Sign-up         | Creates a browsing-only account. Staff access is granted by a store manager.                                                                                                                                                                                                         |
-| Password help   | Directs users to their store manager; no reset email is claimed or sent.                                                                                                                                                                                                             |
+| Page            | Current behavior                                                                                                                                                                                                                                                    |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview        | Counts and recent products come from PostgreSQL. Available to store managers only.                                                                                                                                                                                  |
+| Products        | Search, pagination, create, edit and delete use the API and persist after reload. Staff and managers can add products. Only managers can edit or remove them. The form shows the five-digit `PH-GR-XXXXX` code assigned by the server. Product codes are read-only. |
+| Photos          | Staff and managers can save shelf photos, open Photo search to scan shelf photos, and review recent search history and bounding boxes. Managers can manage reference photos and correct matches.                                                                    |
+| Staff           | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                                                                                                                               |
+| Profile         | Reads and saves the signed-in user’s real name and email.                                                                                                                                                                                                           |
+| Browse products | Browse by name, brand, or product code without signing in. Sort by name or date added. Signed-in users can search with a product photo when the embedding service is configured.                                                                                    |
+| Sign-up         | Creates a browsing-only account. Staff access is granted by a store manager.                                                                                                                                                                                        |
+| Password help   | Directs users to their store manager; no reset email is claimed or sent.                                                                                                                                                                                            |
 
 JWT access checks re-read the user’s database role. Password changes invalidate older API tokens. No preview identity or browser-only role can grant access to store data.
 
@@ -178,7 +178,8 @@ Express provides JSON endpoints, with Zod validation and role checks at the back
 | GET          | `/products/photos`                     | Staff/admin; paginated photo previews          |
 | GET          | `/products/image-search/status`        | Public                                         |
 | POST         | `/products/image-search`               | Signed-in; transient product-photo matching    |
-| POST         | `/products`                            | Staff/admin                                    |
+| POST         | `/products/code-preview`               | Staff/admin; signed product code preview       |
+| POST         | `/products`                            | Staff/admin; server assigns product code       |
 | PATCH/DELETE | `/products/:id`                        | Admin                                          |
 | POST         | `/products/:id/images`                 | Admin; returns a presigned S3 PUT URL          |
 | POST         | `/products/:id/images/complete`        | Admin; validates and records a photo           |
@@ -191,6 +192,8 @@ Express provides JSON endpoints, with Zod validation and role checks at the back
 | POST         | `/repository/:id/analyze`              | Staff/admin; YOLO and matching                 |
 | GET          | `/repository/searches/recent`          | Staff: own searches; Admin: `?scope=mine\|all` |
 | PATCH        | `/repository/searches/:id/matches/:id` | Admin; manual correction                       |
+
+To save the code shown in the form, send the preview token as `codeToken` when creating the product. The API rejects caller-supplied `sku` values on create and edit.
 
 Images are stored in S3-compatible storage; only object keys and metadata are stored in PostgreSQL. JWT validation verifies issuer, audience, expiry and the current user/role in the database. Direct API access cannot bypass these checks. NextAuth sessions provide the browser interface. Public sign-up creates a real PUBLIC browsing account; manager-created accounts use STAFF or ADMIN. The API rechecks database roles and credential versions on every protected request.
 
