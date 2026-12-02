@@ -258,3 +258,69 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
     });
   });
 }
+
+test("workspace Photo search runs quick lookup, shelf shortcut, and inline shelf upload without leaving /repository", async ({
+  page,
+  key,
+  db,
+}) => {
+  const photo = uniquePhoto(key);
+  const embedded = await page.request.post("http://127.0.0.1:18080/embed", {
+    data: { imageBase64: photo.buffer.toString("base64") },
+  });
+  expect(embedded.ok()).toBe(true);
+  const { embedding: vector } = await embedded.json();
+  const product = await db.product.create({
+    data: {
+      name: key,
+      sku: key,
+      indexStatus: "INDEXED",
+      images: {
+        create: {
+          objectKey: "qa/" + key,
+          contentType: "image/png",
+          embedding: vector,
+          embeddingModel: "openclip-ViT-B-32-openai",
+        },
+      },
+    },
+  });
+
+  await page.goto("/repository?tab=search");
+  await page.getByRole("tab", { name: "Quick photo lookup", exact: true }).click();
+  await expect(page).toHaveURL(/\/repository\?tab=search&mode=lookup$/);
+
+  await page.route("**/qa/" + key + "?*", (route) =>
+    route.fulfill({ contentType: "image/png", body: photo.buffer }),
+  );
+  await page.getByLabel("Photo to look up", { exact: true }).setInputFiles(photo);
+  await page.getByRole("button", { name: "Find matching products" }).click();
+  const match = page
+    .getByRole("region", { name: "Image search results" })
+    .getByRole("link", { name: new RegExp(key) });
+  await expect(match).toHaveAttribute("href", "/products/" + product.id + "?from=photo-search");
+  await match.click();
+  await expect(page).toHaveURL(new RegExp(`/products/${product.id}\\?from=photo-search$`));
+  await page.getByRole("link", { name: "Back to Photo search", exact: true }).click();
+  await expect(page).toHaveURL(/\/repository\?tab=search&mode=lookup$/);
+
+  await page.getByRole("tab", { name: "Saved shelf scan", exact: true }).click();
+  await page.getByRole("button", { name: "Upload new shelf photo", exact: true }).click();
+  const uploadForm = page
+    .locator("form")
+    .filter({ has: page.locator("#search-upload-shelf-photo") });
+  await uploadForm.getByLabel("Photo", { exact: true }).setInputFiles(photo);
+  const put = page.waitForResponse(
+    (r) => r.request().method() === "PUT" && r.url().includes("/shelf/"),
+  );
+  await uploadForm.getByRole("button", { name: "Save photo" }).click();
+  const uploadedId = new URL((await put).url()).pathname.split("/").pop()!;
+  await expect(page.locator('input[name="imageId"]')).toHaveValue(uploadedId);
+
+  await page.goto("/repository?tab=shelf");
+  await page.locator(`[href="/repository?tab=search&mode=shelf&photo=${uploadedId}"]`).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/repository\\?tab=search&mode=shelf&photo=${uploadedId}$`),
+  );
+  await expect(page.locator('input[name="imageId"]')).toHaveValue(uploadedId);
+});
