@@ -166,7 +166,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       await test.step("Only Staff and Admin can open product creation", async () => {
         await page.goto("/products/new");
         if (internal) {
-          await expect(page).toHaveURL(/\/products\/new$/, { timeout: 3000 });
+          await expect(page).toHaveURL(/\/products\?new=1$/, { timeout: 3000 });
           await expect(page.getByRole("heading", { name: /Add (a )?product/i })).toBeVisible();
         } else {
           await expect(page).toHaveURL(/\/search$/);
