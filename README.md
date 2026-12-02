@@ -232,7 +232,7 @@ Remaining work includes connecting and evaluating the team’s trained browser d
 
 ## Gitflow
 
-Use `feature/*` branches from `development`, propose pull requests back to `development`, and require passing CI, QA review and at least one approval before merge. `release/*` branches stage approved releases, while `hotfix/*` handles urgent mainline fixes. Never push directly to the protected `main` or `development` branches. Web CI checks lint, formatting, web/API types, unit tests, the web build and Playwright QA; standalone Python tooling is checked separately; configure branch protections in GitHub separately.
+Use `feature/*` branches from `development`, propose pull requests back to `development`, and require passing CI, QA review and at least one approval before merge. Promote `development` directly to `main` via pull request, while `hotfix/*` handles urgent mainline fixes (automatically opening a sync PR back to `development` after merge via `.github/workflows/hotfix-sync.yml`). Never push directly to the protected `main` or `development` branches. Fast gating (`.github/workflows/ci.yml`) checks lint, formatting, web/API types, unit tests and the web build on pull requests and `hotfix/**` pushes; Integration CI (`.github/workflows/integration-ci.yml`) runs build verification and Playwright QA on `development` and `main` pushes and non-hotfix `main` pull requests; standalone Python tooling is checked separately; configure branch protections in GitHub separately.
 
 ## Contributing
 
