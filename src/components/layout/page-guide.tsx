@@ -17,7 +17,15 @@ import { accountPages, appPurpose, visibleStorePages } from "./navigation";
 
 const signOut = "Use Sign out in the sidebar when you finish on a shared device.";
 
-export function PageGuide({ role, onVisit }: { role: string; onVisit: () => void }) {
+export function PageGuide({
+  role,
+  onVisit,
+  className,
+}: {
+  role: string;
+  onVisit: () => void;
+  className: string;
+}) {
   const [open, setOpen] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
   const pages = [...visibleStorePages(role), ...accountPages];
@@ -47,7 +55,7 @@ export function PageGuide({ role, onVisit }: { role: string; onVisit: () => void
       }}
     >
       <DialogTrigger asChild>
-        <SidebarMenuButton>
+        <SidebarMenuButton className={className}>
           <BookOpen aria-hidden />
           <span>Page guide</span>
         </SidebarMenuButton>

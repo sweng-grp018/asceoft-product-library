@@ -52,6 +52,14 @@ export function ListProductsEditorSheet({
         <SheetContent
           side="right"
           className="w-full gap-0 border-l border-line bg-card p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+          onEscapeKeyDown={(event) => {
+            if (
+              event.target instanceof HTMLElement &&
+              event.target.matches('input[role="combobox"][aria-expanded="true"]')
+            ) {
+              event.preventDefault();
+            }
+          }}
         >
           {editor.mode === "create" ? (
             <ListProductsCreateWizard
