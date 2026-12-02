@@ -37,15 +37,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
               aria-hidden
               className="absolute size-52 rounded-full bg-white/5 ring-1 ring-white/10 xl:size-64"
             />
-            <Image
-              src="/images/colorfulChips.webp"
-              alt="A colorful collection of product packaging"
-              width={600}
-              height={283}
-              priority
-              unoptimized
-              className="relative max-h-[26vh] w-full max-w-sm object-contain drop-shadow-2xl"
-            />
           </div>
           <div className="flex flex-wrap gap-2 text-[11px] text-white/85">
             <span className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5">
