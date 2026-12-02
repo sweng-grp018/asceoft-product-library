@@ -24,6 +24,7 @@ export function ShelfResultInspector({
   searchId,
   imageUrl,
   imageAlt,
+  ariaLabel = "Shelf photo results",
   matches,
   products,
   canCorrectMatches,
@@ -32,6 +33,7 @@ export function ShelfResultInspector({
   searchId: string;
   imageUrl: string | null;
   imageAlt: string;
+  ariaLabel?: string;
   matches: Match[];
   products: ProductChoice[];
   canCorrectMatches: boolean;
@@ -53,7 +55,7 @@ export function ShelfResultInspector({
   }
 
   return (
-    <div aria-label="Shelf photo results" className="flex flex-col gap-4">
+    <div aria-label={ariaLabel} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p role="status" className="text-sm font-medium text-brand-ink">
           {summary.total

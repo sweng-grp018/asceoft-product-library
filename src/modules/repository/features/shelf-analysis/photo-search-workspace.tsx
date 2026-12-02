@@ -146,7 +146,7 @@ export function PhotoSearchWorkspace({
             )}
           </div>
         </TabsContent>
-        <TabsContent value="history" forceMount className="data-[state=inactive]:hidden">
+        <TabsContent value="history">
           <SearchHistoryBrowser
             initialSearches={initialSearches}
             products={products}

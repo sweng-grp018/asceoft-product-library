@@ -260,6 +260,7 @@ export function SearchHistoryBrowser({
                   searchId={selectedSearch.id}
                   imageUrl={selectedSearch.imageUrl}
                   imageAlt={`Shelf photo searched on ${formatSearchDate(selectedSearch.createdAt)}`}
+                  ariaLabel="Saved search results"
                   matches={selectedSearch.matches}
                   products={products}
                   canCorrectMatches={canCorrectMatches}
