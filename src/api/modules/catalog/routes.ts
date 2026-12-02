@@ -18,6 +18,7 @@ import { config } from "../../lib/config.js";
 import { findImageMatches } from "./image-matches.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { productSorts, type ProductSort } from "./product-sort.js";
+import { buildProductPhotosWhere, productPhotoPageQuery } from "./product-photos-query.js";
 
 type MatchedProduct = {
   productId: string;
@@ -285,14 +286,6 @@ catalogRoutes.get("/", async (req, res) => {
 });
 
 const productPhotosPageSize = 12;
-const productPhotoPageQuery = z.object({
-  page: z
-    .string()
-    .regex(/^\d+$/)
-    .transform(Number)
-    .pipe(z.number().int().min(1).max(10000))
-    .default(1),
-});
 
 catalogRoutes.get(
   "/photos",
@@ -305,12 +298,15 @@ catalogRoutes.get(
       return;
     }
 
-    const [total, ready] = await Promise.all([
+    const where = buildProductPhotosWhere(parsed.data.q, parsed.data.status);
+    const [total, catalogTotal, ready] = await Promise.all([
+      db.product.count({ where }),
       db.product.count(),
       db.product.count({ where: { indexStatus: "INDEXED" } }),
     ]);
     const page = Math.min(parsed.data.page, Math.max(1, Math.ceil(total / productPhotosPageSize)));
     const products = await db.product.findMany({
+      where,
       orderBy: [productOrder.newest, { id: "asc" }],
       skip: (page - 1) * productPhotosPageSize,
       take: productPhotosPageSize,
@@ -349,6 +345,7 @@ catalogRoutes.get(
         })),
       ),
       total,
+      catalogTotal,
       ready,
       page,
       pageSize: productPhotosPageSize,
