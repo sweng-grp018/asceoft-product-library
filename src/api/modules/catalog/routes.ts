@@ -37,6 +37,25 @@ type ImageSearchDetection = {
 
 export const catalogRoutes = Router();
 const activeReference = { archivedAt: null };
+const productListImages = {
+  where: activeReference,
+  orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  select: { id: true, isPrimary: true, objectKey: true },
+} satisfies Prisma.Product$imagesArgs;
+
+async function withProductThumbnail({
+  catalogImageKey,
+  images,
+  ...product
+}: Prisma.ProductGetPayload<{ include: { images: typeof productListImages } }>) {
+  const key = catalogImageKey ?? images[0]?.objectKey;
+  return {
+    ...product,
+    images: images.map(({ objectKey: _objectKey, ...image }) => image),
+    imageUrl: key ? await viewUrl(key).catch(() => null) : null,
+  };
+}
+
 catalogRoutes.get(
   "/summary",
   authenticate,
@@ -47,14 +66,14 @@ catalogRoutes.get(
       db.product.groupBy({ by: ["indexStatus"], _count: { _all: true } }),
       db.product.findMany({
         take: 5,
-        orderBy: { createdAt: "desc" },
-        include: { images: { where: activeReference, select: { id: true, isPrimary: true } } },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        include: { images: productListImages },
       }),
     ]);
     res.json({
       total,
       ready: statuses.find((row) => row.indexStatus === "INDEXED")?._count._all ?? 0,
-      recent,
+      recent: await Promise.all(recent.map(withProductThumbnail)),
     });
   },
 );
@@ -262,27 +281,12 @@ catalogRoutes.get("/", async (req, res) => {
       orderBy: [productOrder[sort], { id: "asc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: {
-        images: {
-          where: activeReference,
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          select: { id: true, isPrimary: true, objectKey: true },
-        },
-      },
+      include: { images: productListImages },
     }),
     db.product.count({ where }),
   ]);
   res.json({
-    products: await Promise.all(
-      products.map(async ({ catalogImageKey, ...product }) => {
-        const key = catalogImageKey ?? product.images[0]?.objectKey;
-        return {
-          ...product,
-          images: product.images.map(({ objectKey: _objectKey, ...image }) => image),
-          imageUrl: key ? await viewUrl(key).catch(() => null) : null,
-        };
-      }),
-    ),
+    products: await Promise.all(products.map(withProductThumbnail)),
     total,
     page,
     pageSize,
