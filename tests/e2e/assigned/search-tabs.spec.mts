@@ -37,7 +37,7 @@ test("search tabs keep an unsubmitted upload and name-search progress", async ({
   await expect(page.getByRole("tabpanel")).toHaveCount(1);
 
   await page.getByRole("link", { name: "Open workspace", exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/overview$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/search$/);
   await expect(nameInput).toHaveValue("");
@@ -48,7 +48,7 @@ test("search tabs keep an unsubmitted upload and name-search progress", async ({
   await fileInput.setInputFiles(png);
   await expect(preview).toBeVisible();
   await page.getByRole("link", { name: "Open workspace", exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/overview$/);
   const browseProducts = page.getByRole("link", { name: "Browse Public Catalog", exact: true });
   const sidebarToggle = page.getByRole("button", { name: "Toggle Sidebar", exact: true });
   await expect(sidebarToggle).toBeVisible();
@@ -73,7 +73,7 @@ test("returning through older browser history starts with an unfiltered catalog"
   const nameInput = page.getByLabel("Find products", { exact: true });
   await expect(nameInput).toHaveValue(key);
   await page.getByRole("link", { name: "Open workspace", exact: true }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/overview$/);
   for (const [label, path] of [
     ["Products", "/products"],
     ["Photos", "/repository"],
@@ -82,7 +82,7 @@ test("returning through older browser history starts with an unfiltered catalog"
     await page.getByRole("link", { name: label, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(path + "$"));
   }
-  for (const path of ["/repository", "/products", "/dashboard", "/search"]) {
+  for (const path of ["/repository", "/products", "/overview", "/search"]) {
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(path + "$"));
   }

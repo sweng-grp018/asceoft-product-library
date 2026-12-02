@@ -43,7 +43,7 @@ async function withSignInServer(
         request.url === "/sign-in"
           ? `
         <form onsubmit="event.preventDefault(); fetch('/submit', {method:'POST'}).then(() => {
-          ${rejection ? "document.querySelector('[role=alert]').hidden = false" : navigate ? `setTimeout(() => location.assign('/dashboard'), ${delay})` : ""}
+          ${rejection ? "document.querySelector('[role=alert]').hidden = false" : navigate ? `setTimeout(() => location.assign('/overview'), ${delay})` : ""}
         })">
           <label>Email address<input type="email"></label>
           <label>Password<input type="password"></label>
@@ -77,7 +77,7 @@ test("QA bootstrap accepts a verified session while navigation takes longer than
 }) => {
   await withSignInServer(browser, { delay: 6000 }, async (page) => {
     await signInQaAccount(page, account);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/overview$/);
   });
 });
 
