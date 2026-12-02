@@ -66,7 +66,9 @@ for (const role of ["ADMIN", "STAFF"] as const) {
         await expect(save).toBeHidden();
         return;
       }
-      await page.getByLabel("Product", { exact: true }).selectOption("");
+      await page.getByLabel("Product", { exact: true }).click();
+      await page.getByRole("combobox", { name: "Search options" }).fill("unknown");
+      await page.getByRole("option", { name: "Unknown product", exact: true }).click();
       await save.click();
       await expect(page.getByText("Product choice saved.")).toBeVisible();
       expect(

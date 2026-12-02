@@ -17,9 +17,15 @@ for (const role of ["STAFF", "ADMIN", "PUBLIC"] as Role[]) {
       await expect(page.getByLabel("Brand")).toHaveAttribute("placeholder", "Jolly");
       await expect(page.getByLabel("Category")).toHaveAttribute("placeholder", "Rice & grains");
       await page.getByLabel(/Product name/).fill(key);
+      await page.getByRole("combobox", { name: "Brand" }).fill("silv");
+      await page.getByRole("option", { name: "Silver Swan", exact: true }).click();
+      await page.getByRole("combobox", { name: "Category" }).fill("Pantry staples");
       await page.getByRole("button", { name: "Save product" }).click();
-      await expect.poll(() => db.product.count({ where: { name: key } })).toBe(1);
       await expect(page.getByRole("heading", { name: key, exact: true })).toBeVisible();
+      expect(await db.product.findFirstOrThrow({ where: { name: key } })).toMatchObject({
+        brand: "Silver Swan",
+        category: "Pantry staples",
+      });
     });
     test("only Admin may edit the product", async ({ page, account, key, db }) => {
       const product = await db.product.create({ data: { sku: key, name: key } });
@@ -53,7 +59,7 @@ for (const role of ["STAFF", "ADMIN"] as const) {
   test.describe(`${role} product categories`, () => {
     test.use({ role });
 
-    test("can reopen the category menu and save a different category", async ({
+    test("can search product suggestions and save a different category", async ({
       page,
       key,
       db,
@@ -63,23 +69,39 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       await page.getByRole("button", { name: "Add product", exact: true }).click();
       const form = page.getByRole("dialog", { name: "Add product", exact: true });
       const category = form.getByLabel("Category", { exact: true });
-      const trigger = form.getByRole("button", { name: "Choose a category", exact: true });
-      const menu = page.getByRole("menu", { name: "Choose a category", exact: true });
+      const brand = form.getByRole("combobox", { name: /Brand/ });
+      const options = form.getByRole("listbox");
 
-      await expect(form.getByLabel("Product code")).toHaveAttribute("readonly", "");
+      await expect(form.getByLabel("Product code (read only)")).toHaveAttribute("readonly", "");
       await expect(form.getByRole("button", { name: "Generate new code" })).toHaveCount(0);
       await form.getByLabel(/Product name/).fill(key);
-      await form.getByLabel(/Brand/).fill("Test groceries");
-      await trigger.click();
-      await menu.getByRole("menuitemradio", { name: "Canned food", exact: true }).click();
+      await brand.click();
+      await expect
+        .poll(() => options.evaluate((list) => list.scrollHeight > list.clientHeight))
+        .toBe(true);
+      await brand.press("Escape");
+      await expect(form).toBeVisible();
+      await expect(options).toBeHidden();
+      await brand.click();
+      await brand.fill("silv");
+      await options.getByRole("option", { name: "Silver Swan", exact: true }).click();
+      await expect(brand).toHaveValue("Silver Swan");
+      await brand.fill("Test groceries");
+      await category.click();
+      await category.fill("canned");
+      await expect(options.getByRole("option", { name: "Milk & dairy", exact: true })).toHaveCount(
+        0,
+      );
+      await options.getByRole("option", { name: "Canned food", exact: true }).click();
       await expect(category).toHaveValue("Canned food");
 
-      if (role === "ADMIN") await trigger.press("ArrowDown");
-      else await trigger.click();
+      await category.click();
+      await category.fill("milk");
       await expect(
-        menu.getByRole("menuitemradio", { name: "Canned food", exact: true, checked: true }),
+        options.getByRole("option", { name: "Milk & dairy", exact: true }),
       ).toBeVisible();
-      await menu.getByRole("menuitemradio", { name: "Milk & dairy", exact: true }).click();
+      await category.press("ArrowDown");
+      await category.press("Enter");
       await expect(category).toHaveValue("Milk & dairy");
 
       await form.getByRole("button", { name: "Continue", exact: true }).click();
@@ -92,7 +114,10 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       await expect
         .poll(async () => (await db.product.findFirst({ where: { name: key } }))?.category)
         .toBe("Milk & dairy");
-      expect((await db.product.findFirstOrThrow({ where: { name: key } })).sku).toMatch(/^PH-GR-/);
+      expect(await db.product.findFirstOrThrow({ where: { name: key } })).toMatchObject({
+        brand: "Test groceries",
+        sku: expect.stringMatching(/^PH-GR-/),
+      });
     });
   });
 }

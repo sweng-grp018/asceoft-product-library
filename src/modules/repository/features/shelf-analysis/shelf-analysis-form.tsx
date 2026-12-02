@@ -6,7 +6,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SelectCombobox } from "@/components/ui/select-combobox";
 import { analyzeSelectedShelf, correctMatch } from "./actions";
 import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { ShelfPhotoPickerDialog, type ShelfPhotoOption } from "./shelf-photo-picker-dialog";
@@ -210,20 +210,20 @@ function MatchChoice({
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor={`match-${matchId}`}>Product</FieldLabel>
-          <NativeSelect
+          <SelectCombobox
             id={`match-${matchId}`}
             name="productId"
             defaultValue={initialProductId ?? ""}
             className="w-full"
             disabled={pending}
-          >
-            <NativeSelectOption value="">Unknown product</NativeSelectOption>
-            {products.map((product) => (
-              <NativeSelectOption key={product.id} value={product.id}>
-                {product.name} — {product.sku}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+            items={[
+              { label: "Unknown product", value: "" },
+              ...products.map((product) => ({
+                label: `${product.name} — ${product.sku}`,
+                value: product.id,
+              })),
+            ]}
+          />
         </Field>
         <FieldError>{result.error}</FieldError>
         {result.message && (

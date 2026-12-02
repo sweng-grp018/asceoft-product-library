@@ -284,7 +284,7 @@ export function CreateReviewStep({
 
       <div className="overflow-hidden rounded-xl border border-line bg-card">
         <dl className="divide-y divide-line-subtle">
-          <ReviewRow label="Product code">Assigned when saved</ReviewRow>
+          <ReviewRow label="Product code (read only)">Assigned when saved</ReviewRow>
           <ReviewRow label="Product name">{draft.name || "—"}</ReviewRow>
           <ReviewRow label="Brand">{draft.brand || "—"}</ReviewRow>
           <ReviewRow label="Category">{draft.category || "Uncategorized"}</ReviewRow>
