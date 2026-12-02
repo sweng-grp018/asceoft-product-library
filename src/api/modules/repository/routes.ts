@@ -13,6 +13,7 @@ import { IMAGE_TYPES, uploadUrl, readImage, viewUrl, deleteImage } from "../../l
 import { createAiClient, detectionResult, MATCH_THRESHOLD } from "../../lib/ai.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "../catalog/image-matches.js";
+import { recentSearchesQuery, resolveSearchWhere, sortDetectionMatches } from "./search-history.js";
 
 export const repositoryRoutes = Router();
 repositoryRoutes.use(authenticate, requireMinRole("STAFF"));
@@ -147,7 +148,11 @@ repositoryRoutes.post("/:id/analyze", async (req: AuthenticatedRequest, res) => 
       userId: req.viewer!.id,
       matches: { create: matches },
     },
-    include: { matches: true },
+    include: {
+      matches: {
+        include: { product: { select: { id: true, name: true, sku: true } } },
+      },
+    },
   });
   res.json({
     searchId: history.id,
@@ -155,18 +160,49 @@ repositoryRoutes.post("/:id/analyze", async (req: AuthenticatedRequest, res) => 
     width: detection.width,
     height: detection.height,
     detectorModel: detection.detectorModel,
-    matches: history.matches,
+    matches: sortDetectionMatches(history.matches),
   });
 });
 
 repositoryRoutes.get("/searches/recent", async (req: AuthenticatedRequest, res) => {
+  const query = recentSearchesQuery.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: "Invalid search filter" });
+    return;
+  }
+  const where = resolveSearchWhere(query.data.scope, req.viewer!);
+  if (!where) {
+    res.status(403).json({ error: "Manager access required" });
+    return;
+  }
+  const rows = await db.searchHistory.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    take: 30,
+    include: {
+      image: { select: { id: true, objectKey: true, createdAt: true } },
+      user: { select: { id: true, name: true } },
+      matches: {
+        include: { product: { select: { id: true, name: true, sku: true } } },
+      },
+    },
+  });
+  const uniqueKeys = Array.from(
+    new Set(rows.map((row) => row.image?.objectKey).filter((key): key is string => Boolean(key))),
+  );
+  const signedUrls = new Map<string, string>(
+    await Promise.all(uniqueKeys.map(async (key) => [key, await viewUrl(key)] as const)),
+  );
   res.json({
-    searches: await db.searchHistory.findMany({
-      where: { userId: req.viewer!.id },
-      orderBy: { createdAt: "desc" },
-      take: 30,
-      include: { matches: true },
-    }),
+    searches: rows.map((row) => ({
+      id: row.id,
+      createdAt: row.createdAt,
+      imageId: row.imageId,
+      imageUrl: row.image?.objectKey ? (signedUrls.get(row.image.objectKey) ?? null) : null,
+      imageCreatedAt: row.image?.createdAt ?? null,
+      user: row.user,
+      matches: sortDetectionMatches(row.matches),
+    })),
   });
 });
 
@@ -200,6 +236,7 @@ repositoryRoutes.patch(
       match: await db.detectionMatch.update({
         where: { id: matchId.data },
         data: { productId: payload.data.productId, manuallySet: true },
+        include: { product: { select: { id: true, name: true, sku: true } } },
       }),
     });
   },

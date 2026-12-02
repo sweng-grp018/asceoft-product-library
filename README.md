@@ -27,7 +27,7 @@ Lensistry helps teams keep product details and photos in one place. Workspace ad
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Overview        | Counts and recent products come from PostgreSQL. Available to store managers only.                                                                                                                                                                                                   |
 | Products        | Search, pagination, create, edit and delete use the API and persist after reload. Staff and managers can add products; only managers can edit or remove them. Enter a product code or leave it blank for a unique `PH-GR-XXXXX` code (five digits). Codes are locked after creation. |
-| Photos          | Staff and managers can save shelf photos and open the Photo search tab to find products in a saved shelf photo when analysis is configured. Managers can manage reference photos and correct matches.                                                                                |
+| Photos          | Staff and managers can save shelf photos, open Photo search to scan shelf photos, and review recent search history and bounding boxes. Managers can manage reference photos and correct matches.                                                                                     |
 | Staff           | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                                                                                                                                                |
 | Profile         | Reads and saves the signed-in user’s real name and email.                                                                                                                                                                                                                            |
 | Browse products | Browse by name, brand, or product code without signing in. Sort by name or date added. Signed-in users can search with a product photo when the embedding service is configured.                                                                                                     |
@@ -165,32 +165,32 @@ Remove any previously configured `AI_SERVICE_URL` from the hosted project to kee
 
 Express provides JSON endpoints, with Zod validation and role checks at the backend:
 
-| Method       | Path                                   | Role                                        |
-| ------------ | -------------------------------------- | ------------------------------------------- |
-| POST         | `/auth/register`                       | Public; creates browsing accounts only      |
-| GET/PATCH    | `/auth/me`                             | Signed-in; own profile                      |
-| GET          | `/auth/users`                          | Admin                                       |
-| PATCH        | `/auth/users/:id/password`             | Admin; staff password reset                 |
-| POST         | `/auth/login`                          | Public credential exchange (rate limited)   |
-| POST         | `/auth/users`                          | Admin                                       |
-| GET          | `/products/summary`                    | Admin; dashboard totals and recent products |
-| GET          | `/products`, `/products/:id`           | Public                                      |
-| GET          | `/products/photos`                     | Staff/admin; paginated photo previews       |
-| GET          | `/products/image-search/status`        | Public                                      |
-| POST         | `/products/image-search`               | Signed-in; transient product-photo matching |
-| POST         | `/products`                            | Staff/admin                                 |
-| PATCH/DELETE | `/products/:id`                        | Admin                                       |
-| POST         | `/products/:id/images`                 | Admin; returns a presigned S3 PUT URL       |
-| POST         | `/products/:id/images/complete`        | Admin; validates and records a photo        |
-| DELETE       | `/products/:id/images/:imageId`        | Admin; deletes a reference photo            |
-| GET          | `/products/:id/images`                 | Staff/admin; private photo links            |
-| POST         | `/products/:id/index`                  | Admin; synchronous reference embedding      |
-| GET/POST     | `/repository`                          | Staff/admin                                 |
-| POST         | `/repository/:id/complete`             | Staff/admin; validates and records a photo  |
-| DELETE       | `/repository/:id`                      | Admin                                       |
-| POST         | `/repository/:id/analyze`              | Staff/admin; YOLO and matching              |
-| GET          | `/repository/searches/recent`          | Signed-in staff/admin; own searches         |
-| PATCH        | `/repository/searches/:id/matches/:id` | Admin; manual correction                    |
+| Method       | Path                                   | Role                                           |
+| ------------ | -------------------------------------- | ---------------------------------------------- |
+| POST         | `/auth/register`                       | Public; creates browsing accounts only         |
+| GET/PATCH    | `/auth/me`                             | Signed-in; own profile                         |
+| GET          | `/auth/users`                          | Admin                                          |
+| PATCH        | `/auth/users/:id/password`             | Admin; staff password reset                    |
+| POST         | `/auth/login`                          | Public credential exchange (rate limited)      |
+| POST         | `/auth/users`                          | Admin                                          |
+| GET          | `/products/summary`                    | Admin; dashboard totals and recent products    |
+| GET          | `/products`, `/products/:id`           | Public                                         |
+| GET          | `/products/photos`                     | Staff/admin; paginated photo previews          |
+| GET          | `/products/image-search/status`        | Public                                         |
+| POST         | `/products/image-search`               | Signed-in; transient product-photo matching    |
+| POST         | `/products`                            | Staff/admin                                    |
+| PATCH/DELETE | `/products/:id`                        | Admin                                          |
+| POST         | `/products/:id/images`                 | Admin; returns a presigned S3 PUT URL          |
+| POST         | `/products/:id/images/complete`        | Admin; validates and records a photo           |
+| DELETE       | `/products/:id/images/:imageId`        | Admin; deletes a reference photo               |
+| GET          | `/products/:id/images`                 | Staff/admin; private photo links               |
+| POST         | `/products/:id/index`                  | Admin; synchronous reference embedding         |
+| GET/POST     | `/repository`                          | Staff/admin                                    |
+| POST         | `/repository/:id/complete`             | Staff/admin; validates and records a photo     |
+| DELETE       | `/repository/:id`                      | Admin                                          |
+| POST         | `/repository/:id/analyze`              | Staff/admin; YOLO and matching                 |
+| GET          | `/repository/searches/recent`          | Staff: own searches; Admin: `?scope=mine\|all` |
+| PATCH        | `/repository/searches/:id/matches/:id` | Admin; manual correction                       |
 
 Images are stored in S3-compatible storage; only object keys and metadata are stored in PostgreSQL. JWT validation verifies issuer, audience, expiry and the current user/role in the database. Direct API access cannot bypass these checks. NextAuth sessions provide the browser interface. Public sign-up creates a real PUBLIC browsing account; manager-created accounts use STAFF or ADMIN. The API rechecks database roles and credential versions on every protected request.
 
