@@ -209,6 +209,7 @@ bun run format:check
 bun --bun next typegen
 bun run typecheck
 bun run typecheck:api
+bun run test:web
 bun run test:api
 bun run build
 ```

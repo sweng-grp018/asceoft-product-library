@@ -94,13 +94,14 @@ for (const role of ["STAFF", "ADMIN"] as const) {
       );
       await options.getByRole("option", { name: "Canned food", exact: true }).click();
       await expect(category).toHaveValue("Canned food");
+      await expect(options).toHaveCount(0);
 
-      await category.click();
       await category.fill("milk");
-      await expect(
-        options.getByRole("option", { name: "Milk & dairy", exact: true }),
-      ).toBeVisible();
+      const milkOption = options.getByRole("option", { name: "Milk & dairy", exact: true });
+      await expect(milkOption).toHaveAttribute("id", /.+/);
+      const optionId = await milkOption.evaluate((option) => option.id);
       await category.press("ArrowDown");
+      await expect(category).toHaveAttribute("aria-activedescendant", optionId);
       await category.press("Enter");
       await expect(category).toHaveValue("Milk & dairy");
 

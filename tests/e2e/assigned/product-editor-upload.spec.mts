@@ -14,7 +14,12 @@ for (const width of [1280, 390]) {
     const name = sheet.getByLabel(/Product name/);
     await name.fill(`${key} revised`);
     // An invalid, unsaved product field must not block the independent photo form.
-    await sheet.getByLabel(/Brand/).fill("");
+    const brand = sheet.getByRole("combobox", { name: /Brand/ });
+    await brand.clear();
+    await expect(brand).toHaveAttribute("aria-expanded", "true");
+    await brand.press("Escape");
+    await expect(brand).toHaveAttribute("aria-expanded", "false");
+    await expect(brand).toHaveValue("");
     const documentStarted = await page.evaluate(() => performance.timeOrigin);
     await expect(sheet.locator("form form")).toHaveCount(0);
     await expect(
@@ -92,7 +97,7 @@ for (const width of [1280, 390]) {
     ).toBeVisible();
     await expect(name).toHaveValue(`${key} revised`);
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStarted);
-    await sheet.getByLabel(/Brand/).fill("Saved brand");
+    await brand.fill("Saved brand");
     await sheet.getByRole("button", { name: "Save changes", exact: true }).click();
     await expect(sheet).toHaveCount(0);
     await expect
