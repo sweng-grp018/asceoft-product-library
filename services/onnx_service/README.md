@@ -75,7 +75,9 @@ done
 
 Use separate preview and production service secrets. Grant the inference principal `s3:GetObject` on `shelf/*`, `reference/*`, `search/*` and the exact model release objects. Express needs its existing write access plus access to `search/*` to stage and delete temporary photos. Set a short expiration lifecycle rule on `search/` to cover interrupted uploads and expired presigns. Include noncurrent versions if the bucket has versioning. Allow the web origin to PUT with `Content-Type` and `If-None-Match` in S3 CORS. [AWS S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)
 
-The standard Python bundle allowance is 500 MB uncompressed. The FP32 image encoder is about 352 MB by itself, so the function keeps both models in S3. The worker streams and verifies each model the first time that session is needed, then retains the CPU session across warm requests. The trade-off is additional cold-start latency and S3 reads. The 120-second Vercel duration covers a 105-second processing budget. Each worker serves one inference at a time and responds with `429` and `Retry-After` when busy. This bounds per-worker memory. Hosted scaling and memory headroom must be measured before switching traffic. [Vercel FastAPI deployment](https://vercel.com/docs/frameworks/backend/fastapi) · [Vercel Functions limits](https://vercel.com/docs/functions/limitations)
+The standard Python bundle allowance is 500 MB uncompressed. The FP32 image encoder is about 352 MB by itself, so the function keeps both models in S3. The worker downloads and verifies each model in memory when its session is first needed, then retains the CPU session across warm requests. In-memory loading leaves room for Vercel's runtime dependencies on the temporary disk. The trade-off is additional cold-start latency, transient memory use and S3 reads. The 120-second Vercel duration covers a 105-second processing budget. Each worker serves one inference at a time and responds with `429` and `Retry-After` when busy. This bounds per-worker memory. Hosted scaling and memory headroom must be measured before switching traffic. [Vercel FastAPI deployment](https://vercel.com/docs/frameworks/backend/fastapi) · [Vercel Functions limits](https://vercel.com/docs/functions/limitations)
+
+When Vercel Authentication protects inference, configure an automation bypass in that project and set its value as `AI_SERVICE_PROTECTION_BYPASS` in Express. Express includes the server-only `x-vercel-protection-bypass` header alongside the object-scoped JWT. Configure branch-specific preview variables before deploying the web preview. The JWT verifier accepts five seconds of clock skew.
 
 ## 5. Benchmark
 
@@ -105,7 +107,15 @@ The local benchmark used Windows, an Intel Core i5-8400, one ONNX intra-op threa
 | Linux deployment dependency size estimate                   | 357.0 MB uncompressed for Python 3.12 x64 wheels, before Vercel runtime files                 |
 | Model artifacts, staged separately                          | 9.7 MB detector and 351.8 MB encoder                                                          |
 
-Vercel deployment, actual function bundle size, hosted latency, memory and scaling remain unverified. The dense shelf latency is dominated by embedding up to 100 crops, which preserves the existing matching contract.
+The dense shelf latency is dominated by embedding up to 100 crops, which preserves the existing matching contract.
+
+### Hosted preview checks on December 3, 2026
+
+The `lensistry-inference` project deployed the migration branch successfully with Python 3.12. Vercel reported a 28.79 MB function artifact and installed the larger dependencies at runtime. Both ONNX artifacts in the private R2 release `models/onnx/yolo26n-07dba91/` were downloaded and verified against their local SHA-256 hashes.
+
+Authenticated requests to the deployed preview returned 512-dimensional reference embeddings and 100 detections for a dense validation shelf photo. The reference request took 7.20 seconds cold and 0.69 seconds warm. The shelf requests took 12.88 seconds with detector initialization and 11.38 seconds warm. These are client HTTP round trips from the development machine. Hosted peak memory and scaling still require measurement.
+
+The web preview is deployed with branch-specific inference configuration. After the bucket administrator added the preview origins and conditional PUT headers to R2 CORS, browser QA passed the direct upload, reference indexing, exact-photo SKU match and a dense 100-detection shelf scan with saved PostgreSQL history. Reference indexing took 13.88 seconds, the browser photo search took 5.43 seconds and shelf analysis took 19.68 seconds in this smoke test. Temporary catalog and shelf fixtures were removed after the checks. The existing R2 credential has object access and returns AccessDenied for bucket CORS configuration. CI is green. Reviewer approval and production cutover remain pending.
 
 A separate local API smoke test exercised Express authentication, presigned S3 upload, reference indexing, SKU matching with both request formats, and analysis history for a one-detection image. A pack-photo search took 276 ms from requesting the presign through the completed match. The local PostgreSQL-compatible fixture disconnected during dense 100-box database matching. The dense benchmark above measures the inference endpoint through S3, with browser and hosted database timings pending.
 
