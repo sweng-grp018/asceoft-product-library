@@ -10,7 +10,8 @@ import {
   type AuthenticatedRequest,
 } from "../../lib/auth.js";
 import { IMAGE_TYPES, uploadUrl, readImage, viewUrl, deleteImage } from "../../lib/storage.js";
-import { createAiClient, detectionResult, MATCH_THRESHOLD } from "../../lib/ai.js";
+import { detectionResult, MATCH_THRESHOLD } from "../../lib/ai.js";
+import { inferenceRequest } from "../../lib/inference.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "../catalog/image-matches.js";
 import { recentSearchesQuery, resolveSearchWhere, sortDetectionMatches } from "./search-history.js";
@@ -106,23 +107,18 @@ repositoryRoutes.post("/:id/analyze", async (req: AuthenticatedRequest, res) => 
     res.status(400).json({ error: "Invalid ID" });
     return;
   }
-  const aiRequest = createAiClient(config.AI_SERVICE_URL);
+  const aiRequest = inferenceRequest();
   const image = await db.repositoryImage.findUnique({ where: { id: parsed.data } });
   if (!image) {
     res.status(404).json({ error: "Image not found" });
     return;
   }
-  const { bytes } = await readImage(image.objectKey);
-  const type = await fileTypeFromBuffer(bytes);
-  if (
-    !type ||
-    type.mime !== image.contentType ||
-    !IMAGE_TYPES.includes(type.mime as (typeof IMAGE_TYPES)[number])
-  ) {
-    res.status(422).json({ error: "Invalid image file" });
-    return;
-  }
-  const result = detectionResult.safeParse(await aiRequest<unknown>("/detect", bytes));
+  const result = detectionResult.safeParse(
+    await aiRequest<unknown>("/detect", {
+      objectKey: image.objectKey,
+      contentType: image.contentType,
+    }),
+  );
   if (!result.success) {
     res.status(502).json({ error: "Invalid detection response" });
     return;

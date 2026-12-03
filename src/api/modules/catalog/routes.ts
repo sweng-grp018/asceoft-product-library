@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import { rateLimit } from "express-rate-limit";
@@ -11,8 +12,17 @@ import {
   readImage,
   viewUrl,
   deleteImage,
+  stageSearchImage,
 } from "../../lib/storage.js";
-import { createAiClient, detectionResult, embeddingResult, MATCH_THRESHOLD } from "../../lib/ai.js";
+import {
+  AiInferenceError,
+  detectionResult,
+  embeddingResult,
+  MATCH_THRESHOLD,
+  ServerInferenceUnavailableError,
+  type PhotoReference,
+} from "../../lib/ai.js";
+import { inferenceRequest } from "../../lib/inference.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "./image-matches.js";
 import { Prisma } from "../../generated/prisma/client.js";
@@ -96,17 +106,55 @@ const productCreateInput = z.strictObject({
 });
 const uploadInput = z.object({ contentType: z.enum(IMAGE_TYPES) });
 const MAX_SEARCH_IMAGE_BYTES = 3 * 1024 * 1024;
-const imageSearchInput = z.object({
+const inlineSearchInput = z.object({
   contentType: z.enum(IMAGE_TYPES),
   imageBase64: z
     .base64()
     .min(4)
     .max(Math.ceil(MAX_SEARCH_IMAGE_BYTES / 3) * 4),
 });
+const uploadedSearchInput = z.strictObject({
+  uploadId: id,
+  contentType: z.enum(IMAGE_TYPES),
+});
+const searchUploadInput = z.strictObject({
+  contentType: z.enum(IMAGE_TYPES),
+  size: z.int().min(1).max(MAX_SEARCH_IMAGE_BYTES),
+});
+const imageSearchInput = z.union([uploadedSearchInput, inlineSearchInput]);
+const searchImageKey = (userId: string, uploadId: string) => `search/${userId}/${uploadId}`;
 
 catalogRoutes.get("/image-search/status", (_req, res) => {
   res.json({ enabled: Boolean(config.AI_SERVICE_URL) });
 });
+
+catalogRoutes.post(
+  "/image-search/upload",
+  authenticate,
+  requirePermission("ai:search"),
+  rateLimit({
+    windowMs: 60_000,
+    limit: 6,
+    keyGenerator: (req: AuthenticatedRequest) => req.viewer!.id,
+    message: { error: "Too many photo uploads. Try again in a minute." },
+  }),
+  async (req: AuthenticatedRequest, res) => {
+    if (!config.AI_SERVICE_URL) throw new ServerInferenceUnavailableError();
+    const input = searchUploadInput.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({ error: "Choose a JPG, PNG or WebP photo up to 3 MB." });
+      return;
+    }
+    if (!config.AI_SERVICE_SECRET) {
+      res.json({ upload: null });
+      return;
+    }
+    const uploadId = randomUUID();
+    const objectKey = searchImageKey(req.viewer!.id, uploadId);
+    const url = await uploadUrl(objectKey, input.data.contentType, input.data.size);
+    res.status(201).json({ upload: { uploadId, url } });
+  },
+);
 
 catalogRoutes.post(
   "/image-search",
@@ -118,43 +166,110 @@ catalogRoutes.post(
     keyGenerator: (req: AuthenticatedRequest) => req.viewer!.id,
     message: { error: "Too many photo searches. Try again in a minute." },
   }),
-  async (req, res) => {
-    const infer = createAiClient(config.AI_SERVICE_URL);
+  async (req: AuthenticatedRequest, res) => {
+    const infer = inferenceRequest();
     const input = imageSearchInput.safeParse(req.body);
     if (!input.success) {
       res.status(400).json({ error: "Choose a JPG, PNG or WebP photo up to 3 MB." });
       return;
     }
-    const bytes = Buffer.from(input.data.imageBase64, "base64");
-    const detected = await fileTypeFromBuffer(bytes).catch(() => undefined);
-    if (bytes.length > MAX_SEARCH_IMAGE_BYTES || detected?.mime !== input.data.contentType) {
-      res.status(422).json({ error: "This file is not a valid photo up to 3 MB." });
-      return;
+    const { contentType } = input.data;
+    let image: Buffer | PhotoReference;
+    if ("uploadId" in input.data) {
+      image = { objectKey: searchImageKey(req.viewer!.id, input.data.uploadId), contentType };
+    } else {
+      const bytes = Buffer.from(input.data.imageBase64, "base64");
+      const detected = await fileTypeFromBuffer(bytes).catch(() => undefined);
+      if (bytes.length > MAX_SEARCH_IMAGE_BYTES || detected?.mime !== contentType) {
+        res.status(422).json({ error: "This file is not a valid photo up to 3 MB." });
+        return;
+      }
+      image = bytes;
+      if (config.AI_SERVICE_SECRET) {
+        const objectKey = searchImageKey(req.viewer!.id, randomUUID());
+        await stageSearchImage(objectKey, bytes, contentType);
+        image = { objectKey, contentType };
+      }
     }
 
-    const detectedResult = detectionResult.safeParse(await infer<unknown>("/detect", bytes));
-    if (!detectedResult.success) {
-      res.status(502).json({ error: "The photo search service returned an invalid result." });
-      return;
-    }
+    let result: { width: number; height: number; detections: ImageSearchDetection[] };
+    try {
+      const detectedResult = detectionResult.safeParse(await infer<unknown>("/detect", image));
+      if (!detectedResult.success) {
+        throw new AiInferenceError("The photo search service returned an invalid result.");
+      }
 
-    const { width, height, detections: rawDetections } = detectedResult.data;
-    let detections: ImageSearchDetection[] = [];
+      const { width, height, detections: rawDetections } = detectedResult.data;
+      let detections: ImageSearchDetection[] = [];
 
-    if (rawDetections.length > 0) {
-      const nearest = await findImageMatches(
-        rawDetections.map((d) => d.embedding),
-        1,
-      );
-      const nearestByIndex = new Map(nearest.map((m) => [m.queryIndex, m]));
+      if (rawDetections.length > 0) {
+        const nearest = await findImageMatches(
+          rawDetections.map((d) => d.embedding),
+          1,
+        );
+        const nearestByIndex = new Map(nearest.map((m) => [m.queryIndex, m]));
 
-      const qualifyingProductIds = Array.from(
-        new Set(nearest.filter((m) => m.similarity >= MATCH_THRESHOLD).map((m) => m.productId)),
-      );
+        const qualifyingProductIds = Array.from(
+          new Set(nearest.filter((m) => m.similarity >= MATCH_THRESHOLD).map((m) => m.productId)),
+        );
 
-      const dbProducts = qualifyingProductIds.length
-        ? await db.product.findMany({
-            where: { id: { in: qualifyingProductIds } },
+        const dbProducts = qualifyingProductIds.length
+          ? await db.product.findMany({
+              where: { id: { in: qualifyingProductIds } },
+              select: {
+                id: true,
+                catalogImageKey: true,
+                images: {
+                  where: activeReference,
+                  orderBy: [{ isPrimary: "desc" }, { id: "asc" }],
+                  take: 1,
+                  select: { objectKey: true },
+                },
+              },
+            })
+          : [];
+
+        const imageUrlByProductId = new Map<string, string | null>();
+        await Promise.all(
+          dbProducts.map(async (product) => {
+            const key = product.catalogImageKey ?? product.images[0]?.objectKey;
+            imageUrlByProductId.set(product.id, key ? await viewUrl(key).catch(() => null) : null);
+          }),
+        );
+
+        detections = rawDetections.map((d, index) => {
+          const match = nearestByIndex.get(index);
+          if (match && match.similarity >= MATCH_THRESHOLD) {
+            return {
+              source: "detection" as const,
+              boundingBox: d.boundingBox,
+              similarity: match.similarity,
+              product: {
+                productId: match.productId,
+                name: match.name,
+                sku: match.sku,
+                brand: match.brand,
+                imageUrl: imageUrlByProductId.get(match.productId) ?? null,
+              },
+            };
+          }
+          return {
+            source: "detection" as const,
+            boundingBox: d.boundingBox,
+            similarity: null,
+            product: null,
+          };
+        });
+      } else {
+        const embedded = embeddingResult.safeParse(await infer<unknown>("/embed", image));
+        if (!embedded.success) {
+          throw new AiInferenceError("The photo search service returned an invalid result.");
+        }
+
+        const [top] = await findImageMatches([embedded.data.embedding], 1);
+        if (top && top.similarity >= MATCH_THRESHOLD) {
+          const dbProduct = await db.product.findUnique({
+            where: { id: top.productId },
             select: {
               id: true,
               catalogImageKey: true,
@@ -165,89 +280,38 @@ catalogRoutes.post(
                 select: { objectKey: true },
               },
             },
-          })
-        : [];
+          });
+          const key = dbProduct?.catalogImageKey ?? dbProduct?.images[0]?.objectKey;
+          const imageUrl = key ? await viewUrl(key).catch(() => null) : null;
 
-      const imageUrlByProductId = new Map<string, string | null>();
-      await Promise.all(
-        dbProducts.map(async (product) => {
-          const key = product.catalogImageKey ?? product.images[0]?.objectKey;
-          imageUrlByProductId.set(product.id, key ? await viewUrl(key).catch(() => null) : null);
-        }),
-      );
-
-      detections = rawDetections.map((d, index) => {
-        const match = nearestByIndex.get(index);
-        if (match && match.similarity >= MATCH_THRESHOLD) {
-          return {
-            source: "detection" as const,
-            boundingBox: d.boundingBox,
-            similarity: match.similarity,
-            product: {
-              productId: match.productId,
-              name: match.name,
-              sku: match.sku,
-              brand: match.brand,
-              imageUrl: imageUrlByProductId.get(match.productId) ?? null,
+          detections = [
+            {
+              source: "whole-image" as const,
+              boundingBox: [0, 0, width, height],
+              similarity: top.similarity,
+              product: {
+                productId: top.productId,
+                name: top.name,
+                sku: top.sku,
+                brand: top.brand,
+                imageUrl,
+              },
             },
-          };
+          ];
+        } else {
+          detections = [];
         }
-        return {
-          source: "detection" as const,
-          boundingBox: d.boundingBox,
-          similarity: null,
-          product: null,
-        };
-      });
-    } else {
-      const embedded = embeddingResult.safeParse(await infer<unknown>("/embed", bytes));
-      if (!embedded.success) {
-        res.status(502).json({ error: "The photo search service returned an invalid result." });
-        return;
       }
 
-      const [top] = await findImageMatches([embedded.data.embedding], 1);
-      if (top && top.similarity >= MATCH_THRESHOLD) {
-        const dbProduct = await db.product.findUnique({
-          where: { id: top.productId },
-          select: {
-            id: true,
-            catalogImageKey: true,
-            images: {
-              where: activeReference,
-              orderBy: [{ isPrimary: "desc" }, { id: "asc" }],
-              take: 1,
-              select: { objectKey: true },
-            },
-          },
+      result = { width, height, detections };
+    } finally {
+      if (!Buffer.isBuffer(image)) {
+        await deleteImage(image.objectKey, AbortSignal.timeout(2000)).catch(() => {
+          console.warn("Could not remove temporary search photo");
         });
-        const key = dbProduct?.catalogImageKey ?? dbProduct?.images[0]?.objectKey;
-        const imageUrl = key ? await viewUrl(key).catch(() => null) : null;
-
-        detections = [
-          {
-            source: "whole-image" as const,
-            boundingBox: [0, 0, width, height],
-            similarity: top.similarity,
-            product: {
-              productId: top.productId,
-              name: top.name,
-              sku: top.sku,
-              brand: top.brand,
-              imageUrl,
-            },
-          },
-        ];
-      } else {
-        detections = [];
       }
     }
-
-    res.json({
-      width,
-      height,
-      detections,
-    });
+    res.json(result);
   },
 );
 
@@ -656,7 +720,7 @@ catalogRoutes.post(
       res.status(400).json({ error: "Invalid ID" });
       return;
     }
-    const aiRequest = createAiClient(config.AI_SERVICE_URL);
+    const aiRequest = inferenceRequest();
     const product = await db.product.findUnique({
       where: { id: productId.data },
       include: { images: { where: activeReference } },
@@ -680,16 +744,12 @@ catalogRoutes.post(
     try {
       const updates: Array<{ id: string; embedding: number[]; model: string }> = [];
       for (const image of product.images) {
-        const { bytes } = await readImage(image.objectKey);
-        const detectedType = await fileTypeFromBuffer(bytes);
-        if (
-          !detectedType ||
-          detectedType.mime !== image.contentType ||
-          !IMAGE_TYPES.includes(detectedType.mime as (typeof IMAGE_TYPES)[number])
-        ) {
-          throw Object.assign(new Error("Invalid reference image type"), { status: 422 });
-        }
-        const result = embeddingResult.parse(await aiRequest<unknown>("/embed", bytes));
+        const result = embeddingResult.parse(
+          await aiRequest<unknown>("/embed", {
+            objectKey: image.objectKey,
+            contentType: image.contentType,
+          }),
+        );
         updates.push({ id: image.id, embedding: result.embedding, model: result.model });
       }
       await db.$transaction(async (tx) => {
