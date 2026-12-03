@@ -13,6 +13,10 @@ uv sync --extra dev
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
+For editor diagnostics, open the repository root and select the Python interpreter in
+`services/.venv` after syncing. The workspace defaults to this environment; if an
+interpreter was previously selected, choose it again with **Python: Select Interpreter**.
+
 `GET /health` checks the service. `POST /embed` and `POST /detect` accept a JSON `imageBase64` value. OpenCLIP caches its pretrained weights on first inference. SKU matching uses the OpenCLIP embeddings.
 
 To exercise the legacy Express workflows locally, set `AI_SERVICE_URL=http://127.0.0.1:8000` in the root `.env`, unset `AI_SERVICE_SECRET`, and restart the API. The prototype has no service authentication and should stay bound to loopback for local experimentation.
@@ -48,6 +52,7 @@ Quick Tunnel URLs change every time `cloudflared` restarts, so update `AI_SERVIC
 ```bash
 uv run pytest -q
 uv run ruff check .
+uv run basedpyright app
 ```
 
 These tests cover input decoding and bounds, not model accuracy. Training datasets, checkpoints and exported model artifacts belong in the independent training/artifact workflow and must not be committed to the web application.
