@@ -4,7 +4,6 @@ import re
 from contextlib import closing, contextmanager
 from functools import lru_cache
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from time import monotonic
 from urllib.parse import urlsplit
 
@@ -87,13 +86,9 @@ def model_file(name: str, deadline: float):
     ):
         raise ValueError("Invalid model release or checksum")
     key = f"models/onnx/{release}/{name}"
-    with TemporaryDirectory(prefix="lensistry-onnx-") as temp:
-        path = Path(temp) / name
-        digest = hashlib.sha256()
-        with path.open("wb") as file:
-            for chunk in object_data(key, MODEL_LIMITS[name], deadline):
-                digest.update(chunk)
-                file.write(chunk)
-        if digest.hexdigest() != expected.lower():
-            raise ValueError("Model checksum mismatch")
-        yield path
+    # Vercel also installs Python dependencies into /tmp. Keep model downloads
+    # in memory so the encoder cannot exhaust the worker's temporary disk.
+    data = b"".join(object_data(key, MODEL_LIMITS[name], deadline))
+    if hashlib.sha256(data).hexdigest() != expected.lower():
+        raise ValueError("Model checksum mismatch")
+    yield data

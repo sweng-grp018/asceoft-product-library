@@ -4,7 +4,11 @@ import { config } from "./config.js";
 import { IMAGE_TYPES, readImage } from "./storage.js";
 
 export function inferenceRequest() {
-  const call = createAiClient(config.AI_SERVICE_URL, config.AI_SERVICE_SECRET);
+  const call = createAiClient(
+    config.AI_SERVICE_URL,
+    config.AI_SERVICE_SECRET,
+    config.AI_SERVICE_PROTECTION_BYPASS,
+  );
 
   return async <T>(route: AiRoute, image: Buffer | PhotoReference): Promise<T> => {
     if (config.AI_SERVICE_SECRET || Buffer.isBuffer(image)) return call<T>(route, image);

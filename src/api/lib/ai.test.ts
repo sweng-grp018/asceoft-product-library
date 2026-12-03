@@ -88,6 +88,7 @@ test("hosted inference sends an object reference scoped by a short-lived token",
       for await (const chunk of req) chunks.push(Buffer.from(chunk));
       assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString()), reference);
       assert.equal(req.url, "/embed");
+      assert.equal(req.headers["x-vercel-protection-bypass"], "test-inference-bypass");
       const { payload } = await jwtVerify(
         req.headers.authorization?.slice("Bearer ".length) ?? "",
         new TextEncoder().encode(secret),
@@ -112,7 +113,7 @@ test("hosted inference sends an object reference scoped by a short-lived token",
   });
   const address = server.address();
   assert.ok(address && typeof address !== "string");
-  const infer = createAiClient(`http://127.0.0.1:${address.port}`, secret);
+  const infer = createAiClient(`http://127.0.0.1:${address.port}`, secret, "test-inference-bypass");
   assert.deepEqual(await infer("/embed", reference), { ok: true });
   await assert.rejects(infer("/embed", Buffer.from("photo")), /does not accept/);
   fail = true;

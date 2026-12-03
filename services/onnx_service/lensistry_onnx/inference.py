@@ -16,14 +16,15 @@ DETECTOR_MODEL = "yolo26n"
 CLIP_BATCH = 4
 
 
-def create_session(path: Path) -> ort.InferenceSession:
+def create_session(path: Path | bytes) -> ort.InferenceSession:
     cv2.setNumThreads(1)
     options = ort.SessionOptions()
     options.intra_op_num_threads = int(os.getenv("AI_CPU_THREADS", "1"))
     options.inter_op_num_threads = 1
     options.enable_cpu_mem_arena = False
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
-    return ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
+    source = path if isinstance(path, bytes) else str(path)
+    return ort.InferenceSession(source, sess_options=options, providers=["CPUExecutionProvider"])
 
 
 class Inference:

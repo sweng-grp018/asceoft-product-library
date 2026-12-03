@@ -16,7 +16,11 @@ export class AiInferenceError extends Error {
   readonly status = 502;
 }
 
-export function createAiClient(serviceUrl: string | undefined, secret?: string) {
+export function createAiClient(
+  serviceUrl: string | undefined,
+  secret?: string,
+  protectionBypass?: string,
+) {
   if (!serviceUrl) throw new ServerInferenceUnavailableError();
   const base = new URL(serviceUrl);
   if (
@@ -46,7 +50,10 @@ export function createAiClient(serviceUrl: string | undefined, secret?: string) 
           .setIssuedAt()
           .setExpirationTime("60s")
           .sign(new TextEncoder().encode(secret));
-        headers = { Authorization: `Bearer ${token}` };
+        headers = {
+          Authorization: `Bearer ${token}`,
+          ...(protectionBypass ? { "x-vercel-protection-bypass": protectionBypass } : {}),
+        };
       }
       const response = await axios.post<T>(new URL(route, base).toString(), data, {
         headers,

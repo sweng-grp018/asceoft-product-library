@@ -83,7 +83,7 @@ def test_auth_and_reference_validation_before_storage(client, monkeypatch):
 
     monkeypatch.setattr(service, "read_photo", unexpected_storage)
     assert client.post("/detect", json=REFERENCE).status_code == 401
-    assert client.post("/detect", headers=auth(expires_in=-1), json=REFERENCE).status_code == 401
+    assert client.post("/detect", headers=auth(expires_in=-10), json=REFERENCE).status_code == 401
     assert client.post("/detect", headers=auth(route="/embed"), json=REFERENCE).status_code == 403
     other = "shelf/47f9807b-6294-410c-ae82-ec1eff95c937"
     assert client.post("/detect", headers=auth(key=other), json=REFERENCE).status_code == 403
@@ -207,9 +207,8 @@ def test_downloaded_model_must_match_release_checksum(monkeypatch):
         yield data
 
     monkeypatch.setattr(storage, "object_data", read)
-    with storage.model_file("best.onnx", monotonic() + 1) as path:
-        assert path.read_bytes() == data
-    assert not path.exists()
+    with storage.model_file("best.onnx", monotonic() + 1) as downloaded:
+        assert downloaded == data
 
     monkeypatch.setenv("AI_DETECTOR_SHA256", "0" * 64)
     with (

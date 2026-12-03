@@ -51,6 +51,7 @@ def authorize(request: Request) -> dict:
             algorithms=["HS256"],
             audience=AUDIENCE,
             issuer=ISSUER,
+            leeway=5,
             options={"require": ["exp", "iat", "sub", "route", "contentType"]},
         )
         if claims["exp"] - claims["iat"] > 60:
@@ -130,7 +131,9 @@ async def infer(request: Request, response: Response, route: str) -> dict:
     except HTTPException:
         raise
     except Exception as error:
-        logger.error("Inference failed (%s)", type(error).__name__)
+        logger.error(
+            "Inference failed (%s, errno=%s)", type(error).__name__, getattr(error, "errno", None)
+        )
         raise HTTPException(503, "Inference unavailable") from error
     finally:
         available.release()
