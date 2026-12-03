@@ -19,7 +19,7 @@ export type StorePage = {
 export const storePages: StorePage[] = [
   {
     label: "Overview",
-    href: "/dashboard",
+    href: "/overview",
     icon: LayoutDashboard,
     minRole: "ADMIN",
     purpose: "Check how many products are saved and which ones are ready for photo search.",
@@ -40,9 +40,9 @@ export const storePages: StorePage[] = [
     icon: Images,
     minRole: "STAFF",
     purpose:
-      "Save store shelf photos to scan, manage reference product photos, or search the catalog by photo.",
-    example: "Upload a shelf photo or run a quick photo lookup without leaving the workspace.",
-    keywords: "photo search shelf photos product photos reference photos lookup scan",
+      "Save store shelf photos to scan, manage reference product photos, search by photo, or review recent search history.",
+    example: "Upload a shelf photo, run a scan, or review saved match corrections.",
+    keywords: "photo search shelf photos product photos reference photos lookup scan history",
   },
   {
     label: "Staff",

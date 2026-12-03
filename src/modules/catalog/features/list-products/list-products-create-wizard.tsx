@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { SheetClose } from "@/components/ui/sheet";
+import { previewCatalogProductCode } from "../product-management/save-product";
 import {
   CreateMetadataStep,
   CreatePhotosStep,
@@ -18,12 +20,12 @@ import {
   SheetPanelHeader,
 } from "./list-products-sheet-parts";
 import { ListProductsStepper } from "./list-products-stepper";
-import type { CatalogDraft, CatalogDraftErrors, CatalogPhoto } from "./list-products.types";
+import type { CatalogDraft, CatalogDraftErrors, CreateCatalogProduct } from "./list-products.types";
 import { useReferencePhotos } from "./use-reference-photos";
 
 type ListProductsCreateWizardProps = {
   canManageReferenceImages: boolean;
-  onCreate: (draft: CatalogDraft, photos: CatalogPhoto[]) => void;
+  onCreate: CreateCatalogProduct;
   pending?: boolean;
 };
 
@@ -42,10 +44,34 @@ export function ListProductsCreateWizard({
   const [stepIndex, setStepIndex] = useState(0);
   const [draft, setDraft] = useState<CatalogDraft>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<CatalogDraftErrors>({});
+  const [codeRequest, setCodeRequest] = useState(0);
+  const [codeResult, setCodeResult] = useState<Awaited<
+    ReturnType<typeof previewCatalogProductCode>
+  > | null>(null);
   const { photos, rejections, addFiles, removePhoto, isFull } = useReferencePhotos();
 
   const step = steps[stepIndex];
   const isLastStep = stepIndex === steps.length - 1;
+  const preview = codeResult?.preview;
+
+  useEffect(() => {
+    let active = true;
+    async function loadCode() {
+      const result = await previewCatalogProductCode().catch(() => ({
+        error: "We could not load a product code.",
+      }));
+      if (active) setCodeResult(result);
+    }
+    void loadCode();
+    return () => {
+      active = false;
+    };
+  }, [codeRequest]);
+
+  function reloadCode() {
+    setCodeResult(null);
+    setCodeRequest((current) => current + 1);
+  }
 
   function update<K extends keyof CatalogDraft>(key: K, value: CatalogDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -74,6 +100,7 @@ export function ListProductsCreateWizard({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!preview || pending) return;
 
     if (!isLastStep) {
       advance();
@@ -85,7 +112,7 @@ export function ListProductsCreateWizard({
       return;
     }
 
-    onCreate(draft, canManageReferenceImages ? photos : []);
+    onCreate(draft, canManageReferenceImages ? photos : [], preview.token, reloadCode);
   }
 
   return (
@@ -104,8 +131,29 @@ export function ListProductsCreateWizard({
       </SheetPanelHeader>
 
       <SheetPanelBody resetKey={step.key}>
+        {codeResult === null ? (
+          <p role="status" className="mb-4 text-sm text-ink-muted">
+            Generating product code…
+          </p>
+        ) : codeResult.error ? (
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <FieldError>{codeResult.error}</FieldError>
+            <Button type="button" variant="outline" size="sm" onClick={reloadCode}>
+              Retry
+            </Button>
+          </div>
+        ) : codeRequest > 0 && isLastStep ? (
+          <p role="status" className="mb-4 text-sm text-ink-muted">
+            Review the new product code before saving.
+          </p>
+        ) : null}
         {step.key === "metadata" ? (
-          <CreateMetadataStep draft={draft} errors={errors} onChange={update} />
+          <CreateMetadataStep
+            draft={draft}
+            productCode={preview?.code ?? ""}
+            errors={errors}
+            onChange={update}
+          />
         ) : null}
 
         {step.key === "photos" && canManageReferenceImages ? (
@@ -121,6 +169,7 @@ export function ListProductsCreateWizard({
         {step.key === "review" ? (
           <CreateReviewStep
             draft={draft}
+            productCode={preview?.code ?? ""}
             stepNumber={steps.length}
             canManageReferenceImages={canManageReferenceImages}
             photoCount={photos.length}
@@ -148,7 +197,7 @@ export function ListProductsCreateWizard({
           </Button>
         ) : null}
 
-        <Button type="submit" variant="brand" size="xl" disabled={pending}>
+        <Button type="submit" variant="brand" size="xl" disabled={pending || !preview}>
           {isLastStep ? (
             <>
               <CheckIcon data-icon="inline-start" />

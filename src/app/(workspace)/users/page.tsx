@@ -11,7 +11,7 @@ import { ActionForm } from "@/components/action-form";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SelectCombobox } from "@/components/ui/select-combobox";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = { title: "Staff" };
@@ -128,10 +128,16 @@ async function StaffContent() {
               </Field>
               <Field>
                 <FieldLabel htmlFor="staff-role">Access</FieldLabel>
-                <NativeSelect id="staff-role" name="role" className="w-full" defaultValue="STAFF">
-                  <NativeSelectOption value="STAFF">Staff</NativeSelectOption>
-                  <NativeSelectOption value="ADMIN">{workspaceAdminLabel}</NativeSelectOption>
-                </NativeSelect>
+                <SelectCombobox
+                  id="staff-role"
+                  name="role"
+                  defaultValue="STAFF"
+                  className="w-full"
+                  items={[
+                    { label: "Staff", value: "STAFF" },
+                    { label: workspaceAdminLabel, value: "ADMIN" },
+                  ]}
+                />
               </Field>
             </FieldGroup>
           </ActionForm>

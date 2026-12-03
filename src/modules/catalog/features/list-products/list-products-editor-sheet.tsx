@@ -14,14 +14,19 @@ import {
   SheetPanelHeader,
   sheetSectionHeadingClass,
 } from "./list-products-sheet-parts";
-import type { CatalogDraft, CatalogEditor, CatalogRow } from "./list-products.types";
+import type {
+  CatalogDraft,
+  CatalogEditor,
+  CatalogRow,
+  CreateCatalogProduct,
+} from "./list-products.types";
 
 type ListProductsEditorSheetProps = {
   editor: CatalogEditor | null;
   canManageReferenceImages: boolean;
   onClose: () => void;
   onUpdate: (id: string, draft: CatalogDraft) => void;
-  onCreate: (draft: CatalogDraft, photos: import("./list-products.types").CatalogPhoto[]) => void;
+  onCreate: CreateCatalogProduct;
   pending?: boolean;
   onOpenProductPage: () => void;
 };
@@ -52,6 +57,14 @@ export function ListProductsEditorSheet({
         <SheetContent
           side="right"
           className="w-full gap-0 border-l border-line bg-card p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl"
+          onEscapeKeyDown={(event) => {
+            if (
+              event.target instanceof HTMLElement &&
+              event.target.matches('input[role="combobox"][aria-expanded="true"]')
+            ) {
+              event.preventDefault();
+            }
+          }}
         >
           {editor.mode === "create" ? (
             <ListProductsCreateWizard
@@ -115,9 +128,7 @@ function CatalogEditForm({
         title="Edit product"
         description={
           <>
-            <span className="font-mono text-[13px] font-semibold text-brand">
-              {draft.sku.trim() || "Product code needed"}
-            </span>
+            <span className="font-mono text-[13px] font-semibold text-brand">{row.sku}</span>
             <span aria-hidden className="mx-1.5">
               •
             </span>

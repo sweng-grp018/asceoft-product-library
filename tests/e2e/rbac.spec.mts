@@ -16,7 +16,7 @@ async function apiStatus(page: Page, path: string, token?: string) {
 }
 
 test("signed-out visitors must sign in to open the dashboard", async ({ page }) => {
-  await page.goto("/dashboard");
+  await page.goto("/overview");
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
   await expect(page.getByText("Products in your library", { exact: true })).toBeHidden();
@@ -140,7 +140,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
       });
 
       await test.step("Only Admin can open the dashboard and see its totals", async () => {
-        await page.goto("/dashboard");
+        await page.goto("/overview");
         const totalLabel = page.getByText("Products in your library", { exact: true });
         if (admin) {
           await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();

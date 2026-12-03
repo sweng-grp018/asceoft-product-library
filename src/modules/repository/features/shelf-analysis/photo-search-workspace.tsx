@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Images, ScanSearch, Search } from "lucide-react";
+import { useEffect, useState } from "react";
+import { History, Images, ScanSearch, Search } from "lucide-react";
+import type { SearchHistoryEntry } from "@/lib/api";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { SectionTab, SectionTabsList } from "@/components/layout/section-tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,7 +12,9 @@ import { ImageSearchForm } from "@/modules/search/features/image-search/image-se
 import {
   photoLibraryHref,
   type PhotoSearchMode,
+  type SearchHistoryScope,
 } from "@/modules/repository/features/photo-library/photo-library-location";
+import { SearchHistoryBrowser } from "./search-history-browser";
 import { ShelfAnalysisForm } from "./shelf-analysis-form";
 import type { ShelfPhotoOption } from "./shelf-photo-picker-dialog";
 
@@ -20,24 +23,41 @@ type ProductChoice = { id: string; name: string; sku: string };
 export function PhotoSearchWorkspace({
   initialMode,
   initialPhotoId,
+  initialScope,
+  initialSearches,
   serverInferenceEnabled,
   images,
   products,
+  isAdmin,
   canCorrectMatches,
 }: {
   initialMode: PhotoSearchMode;
   initialPhotoId?: string;
+  initialScope: SearchHistoryScope;
+  initialSearches: SearchHistoryEntry[];
   serverInferenceEnabled: boolean;
   images: ShelfPhotoOption[];
   products: ProductChoice[];
+  isAdmin: boolean;
   canCorrectMatches: boolean;
 }) {
   const [mode, setMode] = useState<PhotoSearchMode>(initialMode);
 
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
   function changeMode(value: string) {
-    if (value !== "shelf" && value !== "lookup") return;
+    if (value !== "shelf" && value !== "lookup" && value !== "history") return;
     setMode(value);
-    window.history.replaceState(null, "", photoLibraryHref("search", { mode: value }));
+    window.history.replaceState(
+      null,
+      "",
+      photoLibraryHref("search", {
+        mode: value,
+        scope: value === "history" ? initialScope : undefined,
+      }),
+    );
   }
 
   return (
@@ -56,6 +76,10 @@ export function PhotoSearchWorkspace({
           <SectionTab value="lookup">
             <Search aria-hidden />
             Quick photo lookup
+          </SectionTab>
+          <SectionTab value="history">
+            <History aria-hidden />
+            Recent searches
           </SectionTab>
         </SectionTabsList>
 
@@ -121,6 +145,17 @@ export function PhotoSearchWorkspace({
               </Card>
             )}
           </div>
+        </TabsContent>
+        <TabsContent value="history">
+          <SearchHistoryBrowser
+            initialSearches={initialSearches}
+            products={products}
+            isAdmin={isAdmin}
+            canCorrectMatches={canCorrectMatches}
+            scope={initialScope}
+            serverInferenceEnabled={serverInferenceEnabled}
+            onScanShelf={() => changeMode("shelf")}
+          />
         </TabsContent>
       </Tabs>
     </div>

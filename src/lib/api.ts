@@ -56,11 +56,28 @@ export type Product = {
   }>;
 };
 
+export type MatchProduct = {
+  id: string;
+  name: string;
+  sku: string;
+};
+
 export type Match = {
   id: string;
   productId: string | null;
+  product?: MatchProduct | null;
   boundingBox: number[];
   detectorScore: number;
   similarityScore: number | null;
   manuallySet: boolean;
+};
+
+export type SearchHistoryEntry = {
+  id: string;
+  createdAt: string;
+  imageId: string | null;
+  imageUrl: string | null;
+  imageCreatedAt: string | null;
+  user: { id: string; name: string } | null;
+  matches: Match[];
 };

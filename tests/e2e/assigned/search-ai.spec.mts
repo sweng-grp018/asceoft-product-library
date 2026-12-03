@@ -66,7 +66,9 @@ for (const role of ["ADMIN", "STAFF"] as const) {
         await expect(save).toBeHidden();
         return;
       }
-      await page.getByLabel("Product", { exact: true }).selectOption("");
+      await page.getByLabel("Product", { exact: true }).click();
+      await page.getByRole("combobox", { name: "Search options" }).fill("unknown");
+      await page.getByRole("option", { name: "Unknown product", exact: true }).click();
       await save.click();
       await expect(page.getByText("Product choice saved.")).toBeVisible();
       expect(
@@ -238,7 +240,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
         .click();
       await expect(page).toHaveURL(
         new RegExp(
-          (role === "PUBLIC" ? "/account" : role === "STAFF" ? "/products" : "/dashboard") + "$",
+          (role === "PUBLIC" ? "/account" : role === "STAFF" ? "/products" : "/overview") + "$",
         ),
       );
       await page.goBack();

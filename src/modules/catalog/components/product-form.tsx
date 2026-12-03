@@ -8,19 +8,28 @@ import { PageHeading } from "@/components/layout/page-heading";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { SuggestionCombobox } from "@/components/ui/suggestion-combobox";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { saveCatalogProduct } from "../features/product-management/save-product";
+import {
+  BRAND_MAX_LENGTH,
+  BRAND_SUGGESTIONS,
+  CATEGORY_MAX_LENGTH,
+  CATEGORY_SUGGESTIONS,
+} from "../features/list-products/list-products.data";
 
-export function ProductForm({ title, product }: { title: string; product?: Product }) {
+export function ProductForm({ title, product }: { title: string; product: Product }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [brand, setBrand] = useState(product.brand ?? "");
+  const [category, setCategory] = useState(product.category ?? "");
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     startTransition(async () => {
-      const result = await saveCatalogProduct(data, product?.id);
+      const result = await saveCatalogProduct(data, product.id);
       if (!result.product) {
         setError(result.error ?? "We could not save this product.");
         return;
@@ -50,38 +59,48 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
           <form onSubmit={submit}>
             <FieldGroup className="gap-5">
               <div className="grid gap-5 sm:grid-cols-2">
-                {(["sku", "name", "brand", "category"] as const).map((key) => (
-                  <Field key={key}>
-                    <FieldLabel htmlFor={`product-${key}`}>
-                      {
-                        {
-                          sku: "Product code",
-                          name: "Product name",
-                          brand: "Brand",
-                          category: "Category",
-                        }[key]
-                      }
-                      {key === "name" ? " *" : ""}
-                    </FieldLabel>
-                    <Input
-                      className="h-11"
-                      id={`product-${key}`}
-                      name={key === "sku" ? undefined : key}
-                      readOnly={key === "sku"}
-                      required={key === "name"}
-                      maxLength={key === "name" ? 200 : 100}
-                      defaultValue={product?.[key] ?? ""}
-                      placeholder={
-                        {
-                          sku: "Assigned when saved",
-                          name: "Jasmine Rice 5 kg",
-                          brand: "Jolly",
-                          category: "Rice & grains",
-                        }[key]
-                      }
-                    />
-                  </Field>
-                ))}
+                <Field>
+                  <FieldLabel htmlFor="product-sku">Product code (Read only)</FieldLabel>
+                  <Input className="h-11" id="product-sku" readOnly value={product.sku} />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="product-name">Product name *</FieldLabel>
+                  <Input
+                    className="h-11"
+                    id="product-name"
+                    name="name"
+                    required
+                    maxLength={200}
+                    defaultValue={product.name}
+                    placeholder="Jasmine Rice 5 kg"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="product-brand">Brand</FieldLabel>
+                  <SuggestionCombobox
+                    className="h-11"
+                    id="product-brand"
+                    name="brand"
+                    items={BRAND_SUGGESTIONS}
+                    maxLength={BRAND_MAX_LENGTH}
+                    value={brand}
+                    onValueChange={setBrand}
+                    placeholder="Jolly"
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="product-category">Category</FieldLabel>
+                  <SuggestionCombobox
+                    className="h-11"
+                    id="product-category"
+                    name="category"
+                    items={CATEGORY_SUGGESTIONS}
+                    maxLength={CATEGORY_MAX_LENGTH}
+                    value={category}
+                    onValueChange={setCategory}
+                    placeholder="Rice & grains"
+                  />
+                </Field>
               </div>
               <Field>
                 <FieldLabel htmlFor="product-description">Description</FieldLabel>
@@ -90,7 +109,7 @@ export function ProductForm({ title, product }: { title: string; product?: Produ
                   name="description"
                   rows={4}
                   maxLength={5000}
-                  defaultValue={product?.description ?? ""}
+                  defaultValue={product.description ?? ""}
                   placeholder="Describe the pack, size, and anything that makes it easy to recognize."
                 />
               </Field>

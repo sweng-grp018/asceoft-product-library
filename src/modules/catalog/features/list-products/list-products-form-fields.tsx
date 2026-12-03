@@ -1,21 +1,9 @@
 "use client";
 
-import { ChevronDownIcon, FactoryIcon, QrCodeIcon } from "lucide-react";
+import { FactoryIcon, QrCodeIcon } from "lucide-react";
 import { cn } from "cn";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { SuggestionCombobox } from "@/components/ui/suggestion-combobox";
 import { Input } from "@/components/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 import type { CatalogDraft } from "./list-products.types";
 import {
@@ -53,20 +41,14 @@ function errorProps(id: string, error?: string) {
   };
 }
 
-export function SkuField({ idPrefix, value = "" }: { idPrefix: string; value?: string }) {
+export function SkuField({ idPrefix, value }: { idPrefix: string; value: string }) {
   const id = `${idPrefix}-sku`;
 
   return (
-    <Field label="Product code" htmlFor={id}>
+    <Field label="Product code (Read only)" htmlFor={id}>
       <div className="relative">
         <QrCodeIcon aria-hidden className={sheetLeadingIconClass} />
-        <Input
-          id={id}
-          readOnly
-          value={value}
-          placeholder="Assigned when saved"
-          className={cn(sheetFieldClass, "pl-10 font-mono")}
-        />
+        <Input id={id} readOnly value={value} className={cn(sheetFieldClass, "pl-10 font-mono")} />
       </div>
     </Field>
   );
@@ -74,30 +56,20 @@ export function SkuField({ idPrefix, value = "" }: { idPrefix: string; value?: s
 
 export function BrandField({ idPrefix, value, onChange, error, required }: FieldProps) {
   const id = `${idPrefix}-brand`;
-  const listId = `${idPrefix}-brand-options`;
-
   return (
     <Field label="Brand" htmlFor={id} error={error} required={required}>
-      <div className="relative">
-        <FactoryIcon aria-hidden className={sheetLeadingIconClass} />
-        <Input
-          id={id}
-          list={listId}
-          maxLength={BRAND_MAX_LENGTH}
-          autoComplete="off"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="UFC"
-          required={required}
-          {...errorProps(id, error)}
-          className={cn(sheetFieldClass, "pl-10")}
-        />
-      </div>
-      <datalist id={listId}>
-        {BRAND_SUGGESTIONS.map((brand) => (
-          <option key={brand} value={brand} />
-        ))}
-      </datalist>
+      <SuggestionCombobox
+        id={id}
+        items={BRAND_SUGGESTIONS}
+        maxLength={BRAND_MAX_LENGTH}
+        value={value}
+        onValueChange={onChange}
+        placeholder="UFC"
+        required={required}
+        icon={FactoryIcon}
+        className="h-11 border-line bg-card"
+        {...errorProps(id, error)}
+      />
     </Field>
   );
 }
@@ -126,34 +98,15 @@ export function CategoryField({ idPrefix, value, onChange }: FieldProps) {
 
   return (
     <Field label="Category" htmlFor={id}>
-      <InputGroup className="h-11 border-line bg-card">
-        <InputGroupInput
-          id={id}
-          maxLength={CATEGORY_MAX_LENGTH}
-          autoComplete="off"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="Canned goods"
-        />
-        <InputGroupAddon align="inline-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <InputGroupButton size="icon-sm" aria-label="Choose a category">
-                <ChevronDownIcon aria-hidden />
-              </InputGroupButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto min-w-44">
-              <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
-                {CATEGORY_SUGGESTIONS.map((category) => (
-                  <DropdownMenuRadioItem key={category} value={category}>
-                    {category}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </InputGroupAddon>
-      </InputGroup>
+      <SuggestionCombobox
+        id={id}
+        items={CATEGORY_SUGGESTIONS}
+        maxLength={CATEGORY_MAX_LENGTH}
+        value={value}
+        onValueChange={onChange}
+        placeholder="Canned goods"
+        className="h-11 border-line bg-card"
+      />
     </Field>
   );
 }

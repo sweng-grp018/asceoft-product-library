@@ -23,6 +23,7 @@
     "test:qa:offline": "node scripts/run-qa.mjs ai-disabled.spec.mts",
     "test:qa:migrate": "DATABASE_URL=postgresql://lensistry:lensistry@127.0.0.1:5433/lensistry_qa bun run --cwd src/api db:deploy",
     "test:qa:report": "playwright show-report .local/qa-report",
+    "test:web": "node --import tsx --test 'src/lib/**/*.test.ts'",
     "test:api": "bun run --cwd src/api test",
     "db:generate": "bun run --cwd src/api db:generate",
     "db:migrate": "bun run --cwd src/api db:migrate",
@@ -34,6 +35,7 @@
     "dev:local": "node scripts/dev-local.mjs"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
     "axios": "^1.21.1",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",

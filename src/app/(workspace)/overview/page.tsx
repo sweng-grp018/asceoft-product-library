@@ -11,7 +11,7 @@ import { catalogRow } from "@/modules/catalog/server/products";
 import { DashboardView } from "@/modules/catalog/features/dashboard/dashboard";
 export const metadata: Metadata = { title: "Overview" };
 
-export default function Dashboard() {
+export default function Overview() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeading
@@ -42,13 +42,13 @@ export default function Dashboard() {
           </div>
         }
       >
-        <DashboardData />
+        <OverviewData />
       </Suspense>
     </div>
   );
 }
 
-async function DashboardData() {
+async function OverviewData() {
   const account = await requirePermission("dashboard:view");
 
   const summary = await api<{ total: number; ready: number; recent: Product[] }>(

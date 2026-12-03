@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useContext, useState } from "react";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { SelectCombobox } from "@/components/ui/select-combobox";
 import { productSorts, type ProductSort } from "@/api/modules/catalog/product-sort";
 import {
   ArrowRight,
@@ -79,6 +80,7 @@ const sortLabels: Record<ProductSort, string> = {
   "name-asc": "Name A to Z",
   "name-desc": "Name Z to A",
 };
+const sortOptions = productSorts.map((value) => ({ label: sortLabels[value], value }));
 
 export function PublicCatalog(props: PublicCatalogProps) {
   const { visit, resetFilters } = useContext(BrowseSearchSessionContext);
@@ -99,13 +101,14 @@ function CatalogContent({
   sort,
   account,
 }: PublicCatalogProps) {
+  const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
   const products = rows;
   const AccountIcon = !account ? LogIn : account.role === "PUBLIC" ? UserRound : LayoutDashboard;
-  function catalogUrl(q: string, page: number) {
+  function catalogUrl(q: string, page: number, order = sort) {
     const params = new URLSearchParams();
     if (q) params.set("q", q);
-    if (sort !== "newest") params.set("sort", sort);
+    if (order !== "newest") params.set("sort", order);
     if (page > 1) params.set("page", String(page));
     return params.size ? `/search?${params}` : "/search";
   }
@@ -162,6 +165,7 @@ function CatalogContent({
             className="flex flex-col gap-6 data-[state=inactive]:hidden"
           >
             <form id="catalog-search" action="/search" className="flex max-w-2xl items-end gap-3">
+              <input type="hidden" name="sort" value={sort} />
               <Field className="min-w-0 max-w-2xl">
                 <FieldLabel htmlFor="public-search" className="sr-only">
                   Find products
@@ -204,20 +208,13 @@ function CatalogContent({
                 <label htmlFor="catalog-sort" className="text-sm text-ink-muted">
                   Sort by
                 </label>
-                <NativeSelect
+                <SelectCombobox
                   id="catalog-sort"
-                  name="sort"
-                  form="catalog-search"
                   className="rounded-lg bg-background"
-                  defaultValue={sort}
-                  onChange={(event) => event.currentTarget.form?.requestSubmit()}
-                >
-                  {productSorts.map((value) => (
-                    <NativeSelectOption key={value} value={value}>
-                      {sortLabels[value]}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
+                  items={sortOptions}
+                  value={sort}
+                  onValueChange={(value) => router.push(catalogUrl(query, 1, value))}
+                />
               </div>
             </div>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

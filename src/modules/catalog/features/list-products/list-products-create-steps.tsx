@@ -34,10 +34,12 @@ import type { CatalogDraft, CatalogDraftErrors, CatalogPhoto } from "./list-prod
 
 export function CreateMetadataStep({
   draft,
+  productCode,
   errors,
   onChange,
 }: {
   draft: CatalogDraft;
+  productCode: string;
   errors: CatalogDraftErrors;
   onChange: <K extends keyof CatalogDraft>(key: K, value: CatalogDraft[K]) => void;
 }) {
@@ -51,7 +53,7 @@ export function CreateMetadataStep({
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SkuField idPrefix="create-product" />
+        <SkuField idPrefix="create-product" value={productCode} />
 
         <BrandField
           idPrefix="create-product"
@@ -282,12 +284,14 @@ function PhotoDropzone({
 
 export function CreateReviewStep({
   draft,
+  productCode,
   stepNumber,
   canManageReferenceImages,
   photoCount,
   onEdit,
 }: {
   draft: CatalogDraft;
+  productCode: string;
   stepNumber: number;
   canManageReferenceImages: boolean;
   photoCount: number;
@@ -304,7 +308,7 @@ export function CreateReviewStep({
 
       <div className="overflow-hidden rounded-xl border border-line bg-card">
         <dl className="divide-y divide-line-subtle">
-          <ReviewRow label="Product code">Assigned when saved</ReviewRow>
+          <ReviewRow label="Product code">{productCode || "—"}</ReviewRow>
           <ReviewRow label="Product name">{draft.name || "—"}</ReviewRow>
           <ReviewRow label="Brand">{draft.brand || "—"}</ReviewRow>
           <ReviewRow label="Category">{draft.category || "Uncategorized"}</ReviewRow>

@@ -1,32 +1,44 @@
-import { api } from "@/lib/api";
+import { api, type SearchHistoryEntry } from "@/lib/api";
 import { allProducts } from "@/modules/catalog/server/products";
 import { currentAccount } from "@/modules/auth/server/viewer";
 import { can } from "@/modules/auth/server/permissions";
 import { formatShelfPhotoDate } from "@/modules/repository/features/photo-library/shelf-photos";
-import type { PhotoSearchMode } from "@/modules/repository/features/photo-library/photo-library-location";
+import type {
+  PhotoSearchMode,
+  SearchHistoryScope,
+} from "@/modules/repository/features/photo-library/photo-library-location";
 import { PhotoSearchWorkspace } from "./photo-search-workspace";
 
 export async function PhotoSearch({
   initialMode = "shelf",
   initialPhotoId,
+  initialScope = "mine",
 }: {
   initialMode?: PhotoSearchMode;
   initialPhotoId?: string;
+  initialScope?: SearchHistoryScope;
 }) {
   const account = await currentAccount();
   if (!account || account.role === "PUBLIC") return null;
 
-  const { images, serverInferenceEnabled } = await api<{
-    images: { id: string; url: string; createdAt: string }[];
-    serverInferenceEnabled: boolean;
-  }>("/repository");
+  const isAdmin = account.role === "ADMIN";
+  const scope: SearchHistoryScope = isAdmin && initialScope === "all" ? "all" : "mine";
 
-  const products = serverInferenceEnabled ? await allProducts() : [];
+  const [{ images, serverInferenceEnabled }, { searches }, products] = await Promise.all([
+    api<{
+      images: { id: string; url: string; createdAt: string }[];
+      serverInferenceEnabled: boolean;
+    }>("/repository"),
+    api<{ searches: SearchHistoryEntry[] }>(`/repository/searches/recent?scope=${scope}`),
+    allProducts(),
+  ]);
 
   return (
     <PhotoSearchWorkspace
       initialMode={initialMode}
       initialPhotoId={initialPhotoId}
+      initialScope={scope}
+      initialSearches={searches}
       serverInferenceEnabled={serverInferenceEnabled}
       images={images.map(({ id, url, createdAt }) => ({
         id,
@@ -35,6 +47,7 @@ export async function PhotoSearch({
         label: formatShelfPhotoDate(createdAt),
       }))}
       products={products.map(({ id, name, sku }) => ({ id, name, sku }))}
+      isAdmin={isAdmin}
       canCorrectMatches={can(account.role, "matches:correct")}
     />
   );

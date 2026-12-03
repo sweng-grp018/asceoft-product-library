@@ -1,0 +1,70 @@
+name: Hotfix Sync to Development
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sync-fix:
+    name: Sync hotfix to development
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'hotfix/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          ref: development
+
+      - name: Create or update sync PR to development
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.run_number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref || 'main' }}
+        run: |
+          set -euo pipefail
+          git fetch origin main development
+
+          if git merge-base --is-ancestor origin/main origin/development; then
+            echo "development already contains origin/main; no sync PR needed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          sync_branch="chore/sync-hotfix-${PR_NUMBER}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$sync_branch" origin/development
+
+          if ! git merge --no-edit origin/main; then
+            git merge --abort || true
+            if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+              gh pr comment "$PR_NUMBER" --body "Automated sync of \`${HEAD_REF}\` (\`main\`) into \`development\` hit a merge conflict. Please merge \`main\` into \`development\` manually."
+            fi
+            echo "::error::Merge conflict while syncing main into development."
+            exit 1
+          fi
+
+          git push --force-with-lease origin "$sync_branch"
+
+          existing_pr=$(gh pr list --base development --head "$sync_branch" --state open --json number --jq '.[0].number // ""')
+          if [[ -n "$existing_pr" ]]; then
+            echo "Updated existing sync PR #$existing_pr." >> "$GITHUB_STEP_SUMMARY"
+          else
+            gh pr create \
+              --base development \
+              --head "$sync_branch" \
+              --title "chore: sync hotfix (#${PR_NUMBER}) from main to development" \
+              --body "Automated sync PR created after merging \`${HEAD_REF}\` into \`main\`."
+          fi

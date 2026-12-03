@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
@@ -16,9 +15,16 @@ import {
 import { createAiClient, detectionResult, embeddingResult, MATCH_THRESHOLD } from "../../lib/ai.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "./image-matches.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { productSorts, type ProductSort } from "./product-sort.js";
 import { buildProductPhotosWhere, productPhotoPageQuery } from "./product-photos-query.js";
+import {
+  generateProductCode,
+  isProductCodeConflict,
+  productCodeAttempts,
+  signProductCode,
+  verifyProductCode,
+} from "./product-code.js";
 
 type MatchedProduct = {
   productId: string;
@@ -37,6 +43,25 @@ type ImageSearchDetection = {
 
 export const catalogRoutes = Router();
 const activeReference = { archivedAt: null };
+const productListImages = {
+  where: activeReference,
+  orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  select: { id: true, isPrimary: true, objectKey: true },
+} satisfies Prisma.Product$imagesArgs;
+
+async function withProductThumbnail({
+  catalogImageKey,
+  images,
+  ...product
+}: Prisma.ProductGetPayload<{ include: { images: typeof productListImages } }>) {
+  const key = catalogImageKey ?? images[0]?.objectKey;
+  return {
+    ...product,
+    images: images.map(({ objectKey: _objectKey, ...image }) => image),
+    imageUrl: key ? await viewUrl(key).catch(() => null) : null,
+  };
+}
+
 catalogRoutes.get(
   "/summary",
   authenticate,
@@ -47,14 +72,14 @@ catalogRoutes.get(
       db.product.groupBy({ by: ["indexStatus"], _count: { _all: true } }),
       db.product.findMany({
         take: 5,
-        orderBy: { createdAt: "desc" },
-        include: { images: { where: activeReference, select: { id: true, isPrimary: true } } },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        include: { images: productListImages },
       }),
     ]);
     res.json({
       total,
       ready: statuses.find((row) => row.indexStatus === "INDEXED")?._count._all ?? 0,
-      recent,
+      recent: await Promise.all(recent.map(withProductThumbnail)),
     });
   },
 );
@@ -64,6 +89,10 @@ const productInput = z.strictObject({
   brand: z.string().trim().max(100).optional().nullable(),
   category: z.string().trim().max(100).optional().nullable(),
   description: z.string().trim().max(5000).optional().nullable(),
+});
+const productCreateInput = z.strictObject({
+  ...productInput.shape,
+  codeToken: z.string().min(1).max(2048).optional(),
 });
 const uploadInput = z.object({ contentType: z.enum(IMAGE_TYPES) });
 const MAX_SEARCH_IMAGE_BYTES = 3 * 1024 * 1024;
@@ -258,27 +287,12 @@ catalogRoutes.get("/", async (req, res) => {
       orderBy: [productOrder[sort], { id: "asc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
-      include: {
-        images: {
-          where: activeReference,
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          select: { id: true, isPrimary: true, objectKey: true },
-        },
-      },
+      include: { images: productListImages },
     }),
     db.product.count({ where }),
   ]);
   res.json({
-    products: await Promise.all(
-      products.map(async ({ catalogImageKey, ...product }) => {
-        const key = catalogImageKey ?? product.images[0]?.objectKey;
-        return {
-          ...product,
-          images: product.images.map(({ objectKey: _objectKey, ...image }) => image),
-          imageUrl: key ? await viewUrl(key).catch(() => null) : null,
-        };
-      }),
-    ),
+    products: await Promise.all(products.map(withProductThumbnail)),
     total,
     page,
     pageSize,
@@ -400,16 +414,63 @@ catalogRoutes.get("/:id", async (req, res) => {
   });
 });
 
-catalogRoutes.post("/", authenticate, requirePermission("products:create"), async (req, res) => {
-  const input = productInput.safeParse(req.body);
-  if (!input.success) {
-    res.status(400).json({ error: "Invalid product", details: input.error.flatten() });
-    return;
-  }
-  const sku = `PH-GR-${randomUUID().toUpperCase()}`;
-  const product = await db.product.create({ data: { ...input.data, sku } });
-  res.status(201).json({ product });
-});
+catalogRoutes.post(
+  "/code-preview",
+  authenticate,
+  requirePermission("products:create"),
+  async (req: AuthenticatedRequest, res) => {
+    for (let attempt = 0; attempt < productCodeAttempts; attempt++) {
+      const code = generateProductCode();
+      const exists = await db.product.findUnique({ where: { sku: code }, select: { id: true } });
+      if (!exists) {
+        const token = await signProductCode(code, req.viewer!.id);
+        res.set("Cache-Control", "private, no-store").json({ code, token });
+        return;
+      }
+    }
+    res.status(503).json({ error: "Could not assign a product code. Try again." });
+  },
+);
+
+catalogRoutes.post(
+  "/",
+  authenticate,
+  requirePermission("products:create"),
+  async (req: AuthenticatedRequest, res) => {
+    const input = productCreateInput.safeParse(req.body);
+    if (!input.success) {
+      res.status(400).json({ error: "Invalid product", details: input.error.flatten() });
+      return;
+    }
+    const { codeToken, ...details } = input.data;
+    let previewCode: string | undefined;
+    if (codeToken) {
+      try {
+        previewCode = await verifyProductCode(codeToken, req.viewer!.id);
+      } catch {
+        res.status(409).json({ error: "This product code could not be used. Get a new code." });
+        return;
+      }
+    }
+
+    for (let attempt = 0; attempt < productCodeAttempts; attempt++) {
+      const sku = previewCode ?? generateProductCode();
+      try {
+        const product = await db.product.create({ data: { ...details, sku } });
+        res.status(201).json({ product });
+        return;
+      } catch (error) {
+        if (!isProductCodeConflict(error)) throw error;
+        // The unique index protects concurrent creates. Keep the preview and save in sync.
+        if (previewCode) {
+          res.status(409).json({ error: "That product code was taken. Get a new code." });
+          return;
+        }
+      }
+    }
+    res.status(503).json({ error: "Could not assign a product code. Try again." });
+  },
+);
 
 catalogRoutes.patch("/:id", authenticate, requirePermission("products:edit"), async (req, res) => {
   const input = productInput
