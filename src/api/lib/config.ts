@@ -16,9 +16,13 @@ const configSchema = z.object({
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
   AI_SERVICE_URL: z.url().optional(),
+  AI_SERVICE_SECRET: z.string().min(32).optional(),
+  AI_SERVICE_PROTECTION_BYPASS: z.string().min(1).optional(),
 });
 
 export const config = configSchema.parse({
   ...process.env,
   AI_SERVICE_URL: process.env.AI_SERVICE_URL || undefined,
+  AI_SERVICE_SECRET: process.env.AI_SERVICE_SECRET || undefined,
+  AI_SERVICE_PROTECTION_BYPASS: process.env.AI_SERVICE_PROTECTION_BYPASS || undefined,
 });

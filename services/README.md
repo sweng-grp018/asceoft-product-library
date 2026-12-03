@@ -1,8 +1,8 @@
-# Standalone AI prototype
+# Standalone AI tooling and fallback
 
-This directory is an independent Python project. It is excluded from the Vercel web deployment, is not started by `bun run dev:all`, and has its own CI workflow. You can install and run it without the Next.js app, Express API, PostgreSQL or S3.
+This directory contains the inference and export tools. The regular web deployment and `bun run dev:all` run independently of Python. The local PyTorch fallback can run on its own, and the separate ONNX service uses S3.
 
-The existing FastAPI code is a legacy inference prototype: generic YOLO11 detection plus OpenCLIP embeddings. It does not train or fine-tune models. The team's YOLO26n detector is trained independently on SKU-110K; the intended browser workflow detects objects, crops them and identifies SKUs in a separate step. This prototype still defaults to YOLO11. See [the browser inference handoff](../docs/browser-inference.md).
+The local PyTorch fallback loads the team's YOLO26n checkpoint from `model/best.pt` and uses OpenCLIP embeddings for SKU matching. The separate hosted service runs the same model family on CPU with an authenticated S3 reference protocol. See the [ONNX export and deployment runbook](onnx_service/README.md).
 
 ## Optional local prototype
 
@@ -13,9 +13,9 @@ uv sync --extra dev
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-`GET /health` checks the service. `POST /embed` and `POST /detect` accept a JSON `imageBase64` value. Weights download on first inference. Set `YOLO_WEIGHTS` in this process to select a compatible detector checkpoint. Its class labels are not currently used for SKU mapping; the legacy API still matches OpenCLIP embeddings.
+`GET /health` checks the service. `POST /embed` and `POST /detect` accept a JSON `imageBase64` value. OpenCLIP caches its pretrained weights on first inference. SKU matching uses the OpenCLIP embeddings.
 
-To exercise the legacy Express workflows locally, explicitly set `AI_SERVICE_URL=http://127.0.0.1:8000` in the web project's root `.env` and restart the API. Omit it for ordinary web development. The prototype has no service authentication and should stay bound to loopback for local experimentation.
+To exercise the legacy Express workflows locally, set `AI_SERVICE_URL=http://127.0.0.1:8000` in the root `.env`, unset `AI_SERVICE_SECRET`, and restart the API. The prototype has no service authentication and should stay bound to loopback for local experimentation.
 
 ## Connecting a deployed API via Cloudflare Tunnel
 

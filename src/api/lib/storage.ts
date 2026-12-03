@@ -14,6 +14,8 @@ const s3 = new S3Client({
   endpoint: config.S3_ENDPOINT,
   region: config.S3_REGION,
   forcePathStyle: true,
+  // Presign before the browser has sent the body, so no payload checksum is available.
+  requestChecksumCalculation: "WHEN_REQUIRED",
   credentials: {
     accessKeyId: config.S3_ACCESS_KEY_ID,
     secretAccessKey: config.S3_SECRET_ACCESS_KEY,
@@ -52,15 +54,39 @@ export async function viewUrl(key: string) {
   });
 }
 
-export async function deleteImage(key: string) {
-  await s3.send(new DeleteObjectCommand({ Bucket: config.S3_BUCKET, Key: key }));
+export async function deleteImage(key: string, abortSignal?: AbortSignal) {
+  await s3.send(new DeleteObjectCommand({ Bucket: config.S3_BUCKET, Key: key }), { abortSignal });
 }
 
-export async function uploadUrl(key: string, contentType: string) {
+export async function uploadUrl(key: string, contentType: string, contentLength?: number) {
   return getSignedUrl(
     s3,
-    new PutObjectCommand({ Bucket: config.S3_BUCKET, Key: key, ContentType: contentType }),
-    { expiresIn: 300 },
+    new PutObjectCommand({
+      Bucket: config.S3_BUCKET,
+      Key: key,
+      ContentType: contentType,
+      ContentLength: contentLength,
+      IfNoneMatch: contentLength === undefined ? undefined : "*",
+    }),
+    {
+      expiresIn: 300,
+      signableHeaders:
+        contentLength === undefined
+          ? undefined
+          : new Set(["content-length", "content-type", "if-none-match"]),
+    },
+  );
+}
+
+export async function stageSearchImage(key: string, bytes: Buffer, contentType: string) {
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: config.S3_BUCKET,
+      Key: key,
+      Body: bytes,
+      ContentType: contentType,
+    }),
+    { abortSignal: AbortSignal.timeout(10_000) },
   );
 }
 

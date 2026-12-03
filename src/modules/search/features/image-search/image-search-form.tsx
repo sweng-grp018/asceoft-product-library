@@ -19,7 +19,8 @@ import { CameraCapture } from "@/components/camera-capture";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { DetectedCropThumbnail } from "@/components/detected-crop-thumbnail";
 import { PhotoPreviewContent } from "@/components/photo-preview-content";
-import { searchByImage, type ImageSearchDetection, type ImageSearchState } from "./actions";
+import type { ImageSearchDetection, ImageSearchState } from "./actions";
+import { submitSearchPhoto } from "./submit-photo";
 import { filterDetectionsByConfidence, parseConfidenceThreshold } from "./filter";
 import { validateImageFile } from "@/lib/image";
 import { MAX_SEARCH_IMAGE_BYTES } from "./limits";
@@ -207,14 +208,10 @@ export function ImageSearchForm({
             className="min-w-0"
             onSubmit={(event) => {
               event.preventDefault();
-              const data = new FormData(event.currentTarget);
-              const formPhoto = data.get("photo");
+              const formPhoto = new FormData(event.currentTarget).get("photo");
               const photo =
                 selectedPhoto ??
                 (formPhoto instanceof File && formPhoto.size > 0 ? formPhoto : null);
-              if (photo && (!(formPhoto instanceof File) || formPhoto.size === 0)) {
-                data.set("photo", photo);
-              }
               const searchUrl =
                 photo instanceof File && photo.size > 0 ? URL.createObjectURL(photo) : null;
 
@@ -222,7 +219,7 @@ export function ImageSearchForm({
               clearSubmittedView();
 
               startSearch(async () => {
-                const response = await searchByImage(data);
+                const response = await submitSearchPhoto(photo);
                 if (response.error || !Array.isArray(response.detections) || !searchUrl) {
                   if (searchUrl) URL.revokeObjectURL(searchUrl);
                   setSubmittedView(null);
