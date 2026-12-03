@@ -14,6 +14,8 @@ const s3 = new S3Client({
   endpoint: config.S3_ENDPOINT,
   region: config.S3_REGION,
   forcePathStyle: true,
+  // Presign before the browser has sent the body, so no payload checksum is available.
+  requestChecksumCalculation: "WHEN_REQUIRED",
   credentials: {
     accessKeyId: config.S3_ACCESS_KEY_ID,
     secretAccessKey: config.S3_SECRET_ACCESS_KEY,
