@@ -48,19 +48,19 @@ The **Product photos** tab shows photo previews on paginated cards. Open a card 
 
 The client-aligned technology stack is:
 
-| Layer                 | Technology                                                                                                                       |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend/CMS          | **Next.js 16**, React 19, TypeScript 7, Tailwind CSS 4, **Radix UI** via shadcn/ui                                               |
-| Main backend          | **Node.js**, **Express 5**, TypeScript, Zod                                                                                      |
-| HTTP client           | **Axios** for web-to-API calls, presigned image uploads and optional AI service requests                                         |
-| Database              | **PostgreSQL 18**, **pgvector**, **Prisma ORM 7** and reviewed SQL migrations                                                    |
-| Authentication        | NextAuth 5 credentials CMS sessions, short-lived **JWT access tokens** for API calls, backend-enforced **RBAC**                  |
-| Images                | **S3-compatible storage** with presigned uploads (local filesystem service or optional Docker MinIO in development)              |
-| Product detector      | **YOLO26n**, trained independently on **SKU-110K**; browser integration is pending                                               |
-| Standalone AI tooling | Optional Python 3.11–3.13, **FastAPI**, **PyTorch**, **Ultralytics YOLO11**, **OpenCLIP ViT-B/32**; excluded from web deployment |
-| Browser inference     | Planned: exported **YOLO26n ONNX** detector with **ONNX Runtime Web**, followed by SKU identification from crops                 |
-| Dependency management | Bun for JavaScript workspace; uv for Python                                                                                      |
-| Tests/quality         | Node test runner, Python pytest/HTTPX, Oxlint, Oxfmt, Ruff                                                                       |
+| Layer                 | Technology                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Frontend/CMS          | **Next.js 16**, React 19, TypeScript 7, Tailwind CSS 4, **Radix UI** via shadcn/ui                                  |
+| Main backend          | **Node.js**, **Express 5**, TypeScript, Zod                                                                         |
+| HTTP client           | **Axios** for web-to-API calls, presigned image uploads and optional AI service requests                            |
+| Database              | **PostgreSQL 18**, **pgvector**, **Prisma ORM 7** and reviewed SQL migrations                                       |
+| Authentication        | NextAuth 5 credentials CMS sessions, short-lived **JWT access tokens** for API calls, backend-enforced **RBAC**     |
+| Images                | **S3-compatible storage** with presigned uploads (local filesystem service or optional Docker MinIO in development) |
+| Product detector      | **YOLO26n**, trained independently on **SKU-110K**; browser integration is pending                                  |
+| Standalone inference  | Optional **FastAPI** and **CPU ONNX Runtime** serving YOLO26n and OpenCLIP ViT-B/32 in a separate Vercel project    |
+| Browser inference     | Planned: exported **YOLO26n ONNX** detector with **ONNX Runtime Web**, followed by SKU identification from crops    |
+| Dependency management | Bun for JavaScript workspace; uv for Python                                                                         |
+| Tests/quality         | Node test runner, Python pytest/HTTPX, Oxlint, Oxfmt, Ruff                                                          |
 
 ```mermaid
 flowchart LR
@@ -68,15 +68,16 @@ flowchart LR
   W --> E[Express API + RBAC]
   E --> P[(PostgreSQL / Prisma)]
   E --> S[(S3-compatible bucket)]
-  E -. Optional legacy development only .-> A[Standalone FastAPI prototype]
-  A --> Y[YOLO11 detection]
+  E -. Signed photo references .-> A[Standalone FastAPI inference]
+  A --> S
+  A --> Y[YOLO26n detection]
   A --> C[OpenCLIP embeddings]
   W -. Planned .-> B[YOLO26n browser detection]
   M[Independent training and ONNX export] -. Versioned detector .-> B
   B -. Object crops .-> I[Separate SKU identification]
 ```
 
-Express owns data, credential checks, privileged operations and private storage. Next.js pages and Server Actions are the browser-facing interface. All application pages use the API rather than local fixture stores. Photos go directly from the browser to S3 and are registered only after the API verifies the file type and size. Neither the web build nor normal web startup requires Python, model files or Skaffld CORE. `services/` remains a separate legacy analysis prototype.
+Express owns data, credential checks, privileged operations and private storage. Next.js pages and Server Actions are the browser-facing interface. All application pages use the API rather than local fixture stores. Photos go directly from the browser to S3 and are registered only after the API verifies the file type and size. The web build and normal web startup run independently of Python, model files and Skaffld CORE. The optional inference service and local PyTorch fallback live under `services/`.
 
 Web and Express application code share the root `src/` directory. The Express workspace is `src/api/`, with `app.ts` for deployment, `index.ts` for local startup, `modules/` for routes, `lib/` for service clients, and `prisma/` for the schema and migrations. It has no nested `src/` directory. The optional Python prototype stays in `services/` as an independent project.
 
@@ -90,7 +91,7 @@ Each detected object is cropped from the original image and passed to a separate
 
 ### Legacy image indexing versus independent training
 
-**Indexing** does not fine-tune a neural network. In the separate product detail flow, administrators can upload JPEG/PNG/WebP reference photos (10 MiB each) and request indexing when the legacy service is configured. The API downloads the objects, validates image contents, and asks FastAPI for a normalized OpenCLIP image embedding per reference. Prisma stores the vector and model ID, and records `PENDING → PROCESSING → INDEXED` or `FAILED`. Indexing can be retried. PostgreSQL generates a 512-dimensional pgvector column from compatible existing and new embeddings. Matching uses exact cosine distance in PostgreSQL and ranks each product by its closest prepared photo. Existing compatible photos do not require reprocessing.
+In the separate product detail flow, administrators can upload JPEG/PNG/WebP reference photos (10 MiB each) and request indexing when inference is configured. FastAPI returns a normalized OpenCLIP embedding per validated reference photo. Prisma stores the vector and model ID, and records `PENDING → PROCESSING → INDEXED` or `FAILED`. Indexing can be retried. PostgreSQL generates a 512-dimensional pgvector column from compatible existing and new embeddings. Matching uses exact cosine distance in PostgreSQL and ranks each product by its closest prepared photo. Existing compatible photos do not require reprocessing.
 
 **Legacy server detection** defaults to the general-purpose `yolo11n.pt` detector, independently of the team's trained YOLO26n model. Each bounding-box crop is embedded with the same OpenCLIP model and compared using cosine similarity to indexed reference embeddings. Similarity below `0.78` yields **Unknown**. This threshold is an **uncalibrated heuristic** and similarity is not a probability. The default YOLO11n has not been trained on the project's SKU labels, so detection coverage can be poor for packaging, crowded shelves or uncommon products. Manual corrections update the stored match and mark it as manually corrected.
 
@@ -139,7 +140,7 @@ The API loads the root `.env`; Prisma CLI configuration reads the same file. The
 
 The Compose stack pins a Bitnami legacy MinIO build (`2025.7.23`) because MinIO withdrew its public container images; replace it with a maintained S3-compatible service before any hosted deployment. `docker compose down` stops the services and keeps data; `docker compose down -v` also deletes the PostgreSQL and MinIO volumes.
 
-**Web environment:** `DATABASE_URL`, `API_PORT`, `API_URL`, `WEB_ORIGIN`, `AUTH_SECRET`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`. `AI_SERVICE_URL` is optional and enables legacy server inference only; it cannot point a hosted API at a user’s browser or local computer.
+The web environment uses `DATABASE_URL`, `API_PORT`, `API_URL`, `WEB_ORIGIN`, `AUTH_SECRET`, `JWT_SECRET`, `JWT_ISSUER`, `JWT_AUDIENCE` and the `S3_*` settings. Set `AI_SERVICE_URL` and `AI_SERVICE_SECRET` in Express for authenticated ONNX inference. Set only `AI_SERVICE_URL` to use the local PyTorch fallback.
 
 ### Hosted database setup
 
@@ -161,7 +162,7 @@ Configure the database, S3, authentication and JWT settings in Vercel for each e
 
 Run `bun run dev:vercel -L` from the repository root for local-only Vercel testing. It installs the Bun workspace once before starting the two Node services, avoiding concurrent installers racing on `node_modules`. Omit `-L` to use a linked Vercel project. Python is not required.
 
-Remove any previously configured `AI_SERVICE_URL` from the hosted project to keep legacy server inference disabled, then redeploy this configuration. Existing deployments do not change until redeployed. To temporarily connect a deployed `api` service to a local machine running the legacy Python AI prototype, see the Cloudflare Tunnel instructions in [standalone tooling setup](services/README.md#connecting-a-deployed-api-via-cloudflare-tunnel); `cloudflared` only needs to be installed and run on the machine hosting the AI service, not in this repository. Removing the Python service addresses its oversized bundle; the web deployment still needs verification. Browser-to-storage photo uploads avoid sending photo bytes through Next.js Server Actions. The API verifies image signatures and the 10 MiB size limit before registering a completed upload.
+The separate inference project uses `services/onnx_service` as its root. Once configured and validated, Express sends short-lived, authenticated references to private S3 objects. Shelf photos, reference photos and new search uploads go directly from the browser to storage. See the [ONNX deployment and rollback runbook](services/onnx_service/README.md) for preview validation, environment settings and the local fallback.
 
 ## API contracts
 
@@ -180,6 +181,7 @@ Express provides JSON endpoints, with Zod validation and role checks at the back
 | GET          | `/products/photos`                     | Staff/admin; paginated photo previews          |
 | GET          | `/products/image-search/status`        | Public                                         |
 | POST         | `/products/image-search`               | Signed-in; transient product-photo matching    |
+| POST         | `/products/image-search/upload`        | Signed-in; presigned PUT for a search photo    |
 | POST         | `/products/code-preview`               | Staff/admin; signed product code preview       |
 | POST         | `/products`                            | Staff/admin; server assigns product code       |
 | PATCH/DELETE | `/products/:id`                        | Admin                                          |

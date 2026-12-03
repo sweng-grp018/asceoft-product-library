@@ -26,23 +26,29 @@ export type ImageSearchState = ActionResult & {
   detections?: ImageSearchDetection[];
 };
 
-export async function searchByImage(data: FormData): Promise<ImageSearchState> {
-  const photo = data.get("photo");
-  if (!(photo instanceof File) || !photo.size) return { error: "Choose a photo first." };
-  const problem = validateImageFile(photo, MAX_SEARCH_IMAGE_BYTES);
-  if (problem) return { error: problem };
+type SearchResponse = {
+  width: number;
+  height: number;
+  detections: ImageSearchDetection[];
+};
 
-  try {
-    return await api<{
-      width: number;
-      height: number;
-      detections: ImageSearchDetection[];
-    }>("/products/image-search", {
+export async function prepareImageSearch(contentType: string, size: number) {
+  return api<{ upload: { uploadId: string; url: string } | null }>(
+    "/products/image-search/upload",
+    {
       method: "POST",
-      data: {
-        contentType: photo.type,
-        imageBase64: Buffer.from(await photo.arrayBuffer()).toString("base64"),
-      },
+      data: { contentType, size },
+    },
+  );
+}
+
+async function runImageSearch(
+  data: { contentType: string } & ({ imageBase64: string } | { uploadId: string }),
+): Promise<ImageSearchState> {
+  try {
+    return await api<SearchResponse>("/products/image-search", {
+      method: "POST",
+      data,
       timeout: 125000,
     });
   } catch (error) {
@@ -50,4 +56,20 @@ export async function searchByImage(data: FormData): Promise<ImageSearchState> {
       return { error: "Photo search is unavailable right now. Please try again later." };
     return actionError(error);
   }
+}
+
+export async function searchUploadedImage(uploadId: string, contentType: string) {
+  return runImageSearch({ uploadId, contentType });
+}
+
+export async function searchByImage(data: FormData): Promise<ImageSearchState> {
+  const photo = data.get("photo");
+  if (!(photo instanceof File) || !photo.size) return { error: "Choose a photo first." };
+  const problem = validateImageFile(photo, MAX_SEARCH_IMAGE_BYTES);
+  if (problem) return { error: problem };
+
+  return runImageSearch({
+    contentType: photo.type,
+    imageBase64: Buffer.from(await photo.arrayBuffer()).toString("base64"),
+  });
 }

@@ -32,6 +32,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install lightweight test dependencies
-        run: python -m pip install "fastapi>=0.115,<1" "pydantic>=2.11,<3" "pillow>=11,<13" "pytest>=8,<10" "httpx>=0.28,<1" "ruff>=0.12,<1"
+        run: python -m pip install -r onnx_service/requirements.txt "pytest>=8,<10" "httpx>=0.28,<1" "ruff>=0.12,<1"
       - run: python -m pytest -q
+      - run: python -m pytest -q tests
+        working-directory: services/onnx_service
       - run: ruff check .
