@@ -1,15 +1,14 @@
 """Standalone, synchronous POC inference API.
 
-Detection uses a general-purpose YOLO11 nano model until a product dataset is labeled
-and fine-tuned. Visual SKU matching comes from OpenCLIP embeddings, not YOLO classes.
-Models download their weights on first inference if not already cached.
+Detection uses the team's YOLO26n checkpoint fine-tuned on SKU-110K.
+Visual SKU matching comes from OpenCLIP embeddings. OpenCLIP caches its weights on first use.
 """
 
 import base64
 import binascii
 import io
-import os
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from PIL import Image, UnidentifiedImageError
@@ -53,7 +52,7 @@ def clip_model():
 def yolo_model():
     from ultralytics import YOLO
 
-    return YOLO("model/best.pt")
+    return YOLO(Path(__file__).resolve().parents[1] / "model" / "best.pt")
 
 
 def embed_image(image: Image.Image) -> list[float]:
@@ -106,6 +105,6 @@ def detect(body: ImagePayload) -> dict:
     return {
         "width": width,
         "height": height,
-        "detectorModel": os.getenv("YOLO_WEIGHTS", "yolo11n.pt"),
+        "detectorModel": "yolo26n",
         "detections": detections,
     }
