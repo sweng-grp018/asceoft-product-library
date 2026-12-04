@@ -47,8 +47,16 @@ export function ShelfResultInspector({
   onMatchUpdated: (updated: Match) => void;
 }) {
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(matches[0]?.id ?? null);
+  const [loadedDimensions, setLoadedDimensions] = useState<{
+    url: string;
+    width: number;
+    height: number;
+  } | null>(null);
   const rowRefs = useRef<Map<string, HTMLElement>>(new Map());
   const summary = summarizeMatches(matches);
+  const activeDimensions = imageUrl && loadedDimensions?.url === imageUrl ? loadedDimensions : null;
+  const resolvedWidth = imageWidth ?? activeDimensions?.width;
+  const resolvedHeight = imageHeight ?? activeDimensions?.height;
 
   useEffect(() => {
     setSelectedMatchId((current) =>
@@ -122,11 +130,15 @@ export function ShelfResultInspector({
 
       <div className="@container flex flex-col gap-5">
         <AnnotatedShelfPhoto
+          key={imageUrl ?? "missing"}
           imageUrl={imageUrl}
           alt={imageAlt}
           matches={matches}
           selectedMatchId={selectedMatchId}
           onSelectMatch={selectFromPhoto}
+          onDimensionsChange={(dims) =>
+            setLoadedDimensions(dims && imageUrl ? { url: imageUrl, ...dims } : null)
+          }
         />
 
         {matches.length > 0 && (
@@ -182,8 +194,8 @@ export function ShelfResultInspector({
                     <DetectedCropThumbnail
                       imageUrl={imageUrl}
                       boundingBox={match.boundingBox}
-                      imageWidth={imageWidth}
-                      imageHeight={imageHeight}
+                      imageWidth={resolvedWidth}
+                      imageHeight={resolvedHeight}
                       itemNumber={index + 1}
                     />
                     <div className="flex min-w-0 flex-col gap-1 text-xs">
