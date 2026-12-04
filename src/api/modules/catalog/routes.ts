@@ -4,7 +4,12 @@ import { z } from "zod";
 import { fileTypeFromBuffer } from "file-type";
 import { rateLimit } from "express-rate-limit";
 import { db } from "../../lib/db.js";
-import { authenticate, requirePermission, type AuthenticatedRequest } from "../../lib/auth.js";
+import {
+  authenticate,
+  hasMinRole,
+  requirePermission,
+  type AuthenticatedRequest,
+} from "../../lib/auth.js";
 import {
   IMAGE_TYPES,
   newImageKey,
@@ -25,6 +30,7 @@ import {
 import { inferenceRequest } from "../../lib/inference.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "./image-matches.js";
+import { encodeProductSearchQuery } from "../repository/search-history.js";
 import { Prisma } from "../../generated/prisma/client.js";
 import { productSorts, type ProductSort } from "./product-sort.js";
 import { buildProductPhotosWhere, productPhotoPageQuery } from "./product-photos-query.js";
@@ -174,9 +180,13 @@ catalogRoutes.post(
       return;
     }
     const { contentType } = input.data;
+    const persistHistory = hasMinRole(req.viewer!.role, "STAFF");
     let image: Buffer | PhotoReference;
+    let inlineBytes: Buffer | null = null;
+    let stagedObjectKey: string | null = null;
     if ("uploadId" in input.data) {
-      image = { objectKey: searchImageKey(req.viewer!.id, input.data.uploadId), contentType };
+      stagedObjectKey = searchImageKey(req.viewer!.id, input.data.uploadId);
+      image = { objectKey: stagedObjectKey, contentType };
     } else {
       const bytes = Buffer.from(input.data.imageBase64, "base64");
       const detected = await fileTypeFromBuffer(bytes).catch(() => undefined);
@@ -184,15 +194,22 @@ catalogRoutes.post(
         res.status(422).json({ error: "This file is not a valid photo up to 3 MB." });
         return;
       }
+      inlineBytes = bytes;
       image = bytes;
       if (config.AI_SERVICE_SECRET) {
-        const objectKey = searchImageKey(req.viewer!.id, randomUUID());
-        await stageSearchImage(objectKey, bytes, contentType);
-        image = { objectKey, contentType };
+        stagedObjectKey = searchImageKey(req.viewer!.id, randomUUID());
+        await stageSearchImage(stagedObjectKey, bytes, contentType);
+        image = { objectKey: stagedObjectKey, contentType };
       }
     }
 
-    let result: { width: number; height: number; detections: ImageSearchDetection[] };
+    let result: {
+      width: number;
+      height: number;
+      detections: ImageSearchDetection[];
+      searchId?: string;
+    };
+    let keepStagedObject = false;
     try {
       const detectedResult = detectionResult.safeParse(await infer<unknown>("/detect", image));
       if (!detectedResult.success) {
@@ -201,6 +218,12 @@ catalogRoutes.post(
 
       const { width, height, detections: rawDetections } = detectedResult.data;
       let detections: ImageSearchDetection[] = [];
+      let historyMatches: Array<{
+        productId: string | null;
+        boundingBox: [number, number, number, number];
+        detectorScore: number;
+        similarityScore: number | null;
+      }> = [];
 
       if (rawDetections.length > 0) {
         const nearest = await findImageMatches(
@@ -260,6 +283,16 @@ catalogRoutes.post(
             product: null,
           };
         });
+
+        historyMatches = rawDetections.map((d, index) => {
+          const match = nearestByIndex.get(index);
+          return {
+            productId: match && match.similarity >= MATCH_THRESHOLD ? match.productId : null,
+            boundingBox: d.boundingBox,
+            detectorScore: d.detectorScore,
+            similarityScore: match?.similarity ?? null,
+          };
+        });
       } else {
         const embedded = embeddingResult.safeParse(await infer<unknown>("/embed", image));
         if (!embedded.success) {
@@ -298,15 +331,47 @@ catalogRoutes.post(
               },
             },
           ];
+          historyMatches = [
+            {
+              productId: top.productId,
+              boundingBox: [0, 0, width, height],
+              detectorScore: 1,
+              similarityScore: top.similarity,
+            },
+          ];
         } else {
           detections = [];
+          historyMatches = [];
         }
       }
 
-      result = { width, height, detections };
+      let searchId: string | undefined;
+      if (persistHistory) {
+        if (!stagedObjectKey && inlineBytes) {
+          const objectKey = searchImageKey(req.viewer!.id, randomUUID());
+          try {
+            await stageSearchImage(objectKey, inlineBytes, contentType);
+            stagedObjectKey = objectKey;
+          } catch {
+            console.warn("Could not store product search photo for history");
+          }
+        }
+        const history = await db.searchHistory.create({
+          data: {
+            userId: req.viewer!.id,
+            query: encodeProductSearchQuery(stagedObjectKey),
+            matches: { create: historyMatches },
+          },
+          select: { id: true },
+        });
+        searchId = history.id;
+        if (stagedObjectKey) keepStagedObject = true;
+      }
+
+      result = { width, height, detections, ...(searchId ? { searchId } : {}) };
     } finally {
-      if (!Buffer.isBuffer(image)) {
-        await deleteImage(image.objectKey, AbortSignal.timeout(2000)).catch(() => {
+      if (!keepStagedObject && stagedObjectKey) {
+        await deleteImage(stagedObjectKey, AbortSignal.timeout(2000)).catch(() => {
           console.warn("Could not remove temporary search photo");
         });
       }

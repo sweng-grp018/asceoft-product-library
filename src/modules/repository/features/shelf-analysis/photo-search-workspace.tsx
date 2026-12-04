@@ -12,6 +12,7 @@ import { ImageSearchForm } from "@/modules/search/features/image-search/image-se
 import {
   photoLibraryHref,
   type PhotoSearchMode,
+  type SearchHistoryKindFilter,
   type SearchHistoryScope,
 } from "@/modules/repository/features/photo-library/photo-library-location";
 import { SearchHistoryBrowser } from "./search-history-browser";
@@ -24,6 +25,7 @@ export function PhotoSearchWorkspace({
   initialMode,
   initialPhotoId,
   initialScope,
+  initialKind,
   initialSearches,
   serverInferenceEnabled,
   images,
@@ -34,6 +36,7 @@ export function PhotoSearchWorkspace({
   initialMode: PhotoSearchMode;
   initialPhotoId?: string;
   initialScope: SearchHistoryScope;
+  initialKind: SearchHistoryKindFilter;
   initialSearches: SearchHistoryEntry[];
   serverInferenceEnabled: boolean;
   images: ShelfPhotoOption[];
@@ -56,6 +59,7 @@ export function PhotoSearchWorkspace({
       photoLibraryHref("search", {
         mode: value,
         scope: value === "history" ? initialScope : undefined,
+        kind: value === "history" ? initialKind : undefined,
       }),
     );
   }
@@ -63,8 +67,8 @@ export function PhotoSearchWorkspace({
   return (
     <div className="flex flex-col gap-5">
       <p className="text-sm text-ink-muted">
-        Scan a saved store shelf photo (with match history and admin corrections) or run a quick
-        photo lookup against your product catalog without leaving the workspace.
+        Scan a saved store shelf photo or run a quick photo lookup against your product catalog.
+        Both are recorded in Recent searches for review and admin match corrections.
       </p>
 
       <Tabs value={mode} activationMode="manual" onValueChange={changeMode} className="gap-5">
@@ -121,7 +125,7 @@ export function PhotoSearchWorkspace({
                 signedIn={true}
                 inputId="workspace-query-photo"
                 title="Quick photo lookup"
-                description="Upload any photo or take one with your camera for an instant catalog lookup. Not saved to your shelf gallery."
+                description="Upload any photo or take one with your camera for an instant catalog lookup. Saved in Recent searches, separate from your shelf gallery."
                 photoLabel="Photo to look up"
                 productHref={(productId) => `/products/${productId}?from=photo-search`}
               />
@@ -153,8 +157,10 @@ export function PhotoSearchWorkspace({
             isAdmin={isAdmin}
             canCorrectMatches={canCorrectMatches}
             scope={initialScope}
+            kind={initialKind}
             serverInferenceEnabled={serverInferenceEnabled}
             onScanShelf={() => changeMode("shelf")}
+            onQuickLookup={() => changeMode("lookup")}
           />
         </TabsContent>
       </Tabs>
