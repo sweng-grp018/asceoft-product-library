@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, Images, LoaderCircle, Package, ScanSearch, X } from "lucide-react";
 import type { Match } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { CameraCapture } from "@/components/camera-capture";
 import { IMAGE_MAX_BYTES } from "@/lib/image";
@@ -130,149 +131,160 @@ export function ShelfAnalysisForm({
 
   return (
     <div className="flex flex-col gap-5">
-      {uploadOpen && (
-        <div className="flex flex-col gap-4 rounded-xl border border-line bg-page p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-medium text-brand-ink">Upload a new shelf photo</h3>
-              <p className="text-xs text-ink-muted">
-                JPG, PNG, or WebP up to 10 MB. Saved privately to Shelf photos and selected for
-                scanning.
-              </p>
+      <Card className="w-full border-line">
+        <CardHeader>
+          <CardTitle>Saved shelf scan</CardTitle>
+          <CardDescription>
+            Pick or upload a store shelf photo to detect products, save search history, and let
+            workspace admins correct matches.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-5">
+          {uploadOpen && (
+            <div className="flex flex-col gap-4 rounded-xl border border-line bg-page p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-medium text-brand-ink">Upload a new shelf photo</h3>
+                  <p className="text-xs text-ink-muted">
+                    JPG, PNG, or WebP up to 10 MB. Saved privately to Shelf photos and selected for
+                    scanning.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Close shelf upload"
+                  onClick={() => setUploadOpen(false)}
+                >
+                  <X aria-hidden />
+                </Button>
+              </div>
+              <PhotoUploadForm
+                inputId="search-upload-shelf-photo"
+                showCamera={false}
+                onSaved={(newImageId) => {
+                  if (newImageId) setSelectedImageId(newImageId);
+                  setUploadOpen(false);
+                }}
+              />
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Close shelf upload"
-              onClick={() => setUploadOpen(false)}
-            >
-              <X aria-hidden />
-            </Button>
-          </div>
-          <PhotoUploadForm
-            inputId="search-upload-shelf-photo"
-            showCamera={false}
-            onSaved={(newImageId) => {
-              if (newImageId) setSelectedImageId(newImageId);
-              setUploadOpen(false);
-            }}
-          />
-        </div>
-      )}
-
-      <form action={submit}>
-        <input type="hidden" name="imageId" value={selectedImage?.id ?? ""} />
-        <FieldGroup>
-          <Field>
-            <FieldLabel>Saved shelf photo</FieldLabel>
-            {selectedImage ? (
-              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-page p-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <SelectedShelfThumbnail
-                    url={selectedImage.url}
-                    alt={`Selected shelf photo saved on ${selectedImage.label}`}
-                  />
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-sm font-medium text-brand-ink">
-                      {selectedImage.id === allImages[0]?.id
-                        ? "Latest saved shelf photo"
-                        : "Selected shelf photo"}
-                    </span>
-                    <time
-                      dateTime={selectedImage.createdAt}
-                      className="truncate text-xs text-ink-muted"
-                    >
-                      Saved {selectedImage.label}
-                    </time>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <CameraCapture
-                    label="Take photo"
-                    confirmLabel="Save & find products"
-                    title="Take a shelf photo"
-                    description="Snap a clear photo of the shelf. It will be saved to Shelf photos and searched right away."
-                    maxBytes={IMAGE_MAX_BYTES}
-                    maxDimension={1920}
-                    filenamePrefix="shelf-photo"
-                    size="default"
-                    disabled={busy}
-                    onCapture={handleCapturedShelfPhoto}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => setPickerOpen(true)}
-                  >
-                    <Images data-icon="inline-start" />
-                    Change photo
-                  </Button>
-                  {!uploadOpen && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => setUploadOpen(true)}
-                    >
-                      <ImagePlus data-icon="inline-start" />
-                      Upload new shelf photo
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <CameraCapture
-                  label="Take photo"
-                  confirmLabel="Save & find products"
-                  title="Take a shelf photo"
-                  description="Snap a clear photo of the shelf. It will be saved to Shelf photos and searched right away."
-                  maxBytes={IMAGE_MAX_BYTES}
-                  maxDimension={1920}
-                  filenamePrefix="shelf-photo"
-                  variant="brand"
-                  size="default"
-                  disabled={busy}
-                  onCapture={handleCapturedShelfPhoto}
-                />
-                {!uploadOpen && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={busy}
-                    className="w-fit"
-                    onClick={() => setUploadOpen(true)}
-                  >
-                    <ImagePlus data-icon="inline-start" />
-                    Upload new shelf photo
-                  </Button>
-                )}
-              </div>
-            )}
-          </Field>
-          <FieldError>{captureError ?? result.error}</FieldError>
-          {uploadingCapture && (
-            <p role="status" className="text-sm text-ink-muted">
-              Saving shelf photo…
-            </p>
           )}
-          <Button
-            type="submit"
-            variant="brand"
-            disabled={busy || !selectedImage?.id}
-            className="w-fit"
-          >
-            {pending ? (
-              <LoaderCircle data-icon="inline-start" className="animate-spin" />
-            ) : (
-              <ScanSearch data-icon="inline-start" />
-            )}
-            {pending ? "Searching photos…" : "Find products"}
-          </Button>
-        </FieldGroup>
-      </form>
+
+          <form action={submit}>
+            <input type="hidden" name="imageId" value={selectedImage?.id ?? ""} />
+            <FieldGroup>
+              <Field>
+                <FieldLabel>Saved shelf photo</FieldLabel>
+                {selectedImage ? (
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-page p-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <SelectedShelfThumbnail
+                        url={selectedImage.url}
+                        alt={`Selected shelf photo saved on ${selectedImage.label}`}
+                      />
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-sm font-medium text-brand-ink">
+                          {selectedImage.id === allImages[0]?.id
+                            ? "Latest saved shelf photo"
+                            : "Selected shelf photo"}
+                        </span>
+                        <time
+                          dateTime={selectedImage.createdAt}
+                          className="truncate text-xs text-ink-muted"
+                        >
+                          Saved {selectedImage.label}
+                        </time>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <CameraCapture
+                        label="Take photo"
+                        confirmLabel="Save & find products"
+                        title="Take a shelf photo"
+                        description="Snap a clear photo of the shelf. It will be saved to Shelf photos and searched right away."
+                        maxBytes={IMAGE_MAX_BYTES}
+                        maxDimension={1920}
+                        filenamePrefix="shelf-photo"
+                        size="default"
+                        disabled={busy}
+                        onCapture={handleCapturedShelfPhoto}
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => setPickerOpen(true)}
+                      >
+                        <Images data-icon="inline-start" />
+                        Change photo
+                      </Button>
+                      {!uploadOpen && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => setUploadOpen(true)}
+                        >
+                          <ImagePlus data-icon="inline-start" />
+                          Upload new shelf photo
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <CameraCapture
+                      label="Take photo"
+                      confirmLabel="Save & find products"
+                      title="Take a shelf photo"
+                      description="Snap a clear photo of the shelf. It will be saved to Shelf photos and searched right away."
+                      maxBytes={IMAGE_MAX_BYTES}
+                      maxDimension={1920}
+                      filenamePrefix="shelf-photo"
+                      variant="brand"
+                      size="default"
+                      disabled={busy}
+                      onCapture={handleCapturedShelfPhoto}
+                    />
+                    {!uploadOpen && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy}
+                        className="w-fit"
+                        onClick={() => setUploadOpen(true)}
+                      >
+                        <ImagePlus data-icon="inline-start" />
+                        Upload new shelf photo
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </Field>
+              <FieldError>{captureError ?? result.error}</FieldError>
+              {uploadingCapture && (
+                <p role="status" className="text-sm text-ink-muted">
+                  Saving shelf photo…
+                </p>
+              )}
+              <Button
+                type="submit"
+                variant="brand"
+                disabled={busy || !selectedImage?.id}
+                className="w-fit"
+              >
+                {pending ? (
+                  <LoaderCircle data-icon="inline-start" className="animate-spin" />
+                ) : (
+                  <ScanSearch data-icon="inline-start" />
+                )}
+                {pending ? "Searching photos…" : "Find products"}
+              </Button>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
       <ShelfPhotoPickerDialog
         open={pickerOpen}
         onOpenChange={setPickerOpen}
@@ -289,6 +301,7 @@ export function ShelfAnalysisForm({
           imageAlt="Analyzed shelf photo"
           imageWidth={result.width}
           imageHeight={result.height}
+          cardSurface="card"
           matches={matches}
           products={products}
           canCorrectMatches={canCorrectMatches}
