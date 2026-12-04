@@ -14,7 +14,12 @@ import { detectionResult, MATCH_THRESHOLD } from "../../lib/ai.js";
 import { inferenceRequest } from "../../lib/inference.js";
 import { config } from "../../lib/config.js";
 import { findImageMatches } from "../catalog/image-matches.js";
-import { recentSearchesQuery, resolveSearchWhere, sortDetectionMatches } from "./search-history.js";
+import {
+  parseSearchHistoryQuery,
+  recentSearchesQuery,
+  resolveSearchWhere,
+  sortDetectionMatches,
+} from "./search-history.js";
 
 export const repositoryRoutes = Router();
 repositoryRoutes.use(authenticate, requireMinRole("STAFF"));
@@ -166,7 +171,7 @@ repositoryRoutes.get("/searches/recent", async (req: AuthenticatedRequest, res) 
     res.status(400).json({ error: "Invalid search filter" });
     return;
   }
-  const where = resolveSearchWhere(query.data.scope, req.viewer!);
+  const where = resolveSearchWhere(query.data.scope, req.viewer!, query.data.kind);
   if (!where) {
     res.status(403).json({ error: "Manager access required" });
     return;
@@ -183,22 +188,37 @@ repositoryRoutes.get("/searches/recent", async (req: AuthenticatedRequest, res) 
       },
     },
   });
+  const parsedRows = rows.map((row) => ({
+    row,
+    ...parseSearchHistoryQuery(row.query),
+  }));
   const uniqueKeys = Array.from(
-    new Set(rows.map((row) => row.image?.objectKey).filter((key): key is string => Boolean(key))),
+    new Set(
+      parsedRows
+        .map(({ row, queryImageKey }) => row.image?.objectKey ?? queryImageKey)
+        .filter((key): key is string => Boolean(key)),
+    ),
+  );
+  const signedEntries = await Promise.all(
+    uniqueKeys.map(async (key) => [key, await viewUrl(key).catch(() => null)] as const),
   );
   const signedUrls = new Map<string, string>(
-    await Promise.all(uniqueKeys.map(async (key) => [key, await viewUrl(key)] as const)),
+    signedEntries.filter((entry): entry is [string, string] => typeof entry[1] === "string"),
   );
   res.json({
-    searches: rows.map((row) => ({
-      id: row.id,
-      createdAt: row.createdAt,
-      imageId: row.imageId,
-      imageUrl: row.image?.objectKey ? (signedUrls.get(row.image.objectKey) ?? null) : null,
-      imageCreatedAt: row.image?.createdAt ?? null,
-      user: row.user,
-      matches: sortDetectionMatches(row.matches),
-    })),
+    searches: parsedRows.map(({ row, kind, queryImageKey }) => {
+      const objectKey = row.image?.objectKey ?? queryImageKey;
+      return {
+        id: row.id,
+        kind,
+        createdAt: row.createdAt,
+        imageId: row.imageId,
+        imageUrl: objectKey ? (signedUrls.get(objectKey) ?? null) : null,
+        imageCreatedAt: row.image?.createdAt ?? null,
+        user: row.user,
+        matches: sortDetectionMatches(row.matches),
+      };
+    }),
   });
 });
 

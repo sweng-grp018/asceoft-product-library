@@ -2,18 +2,44 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   canModifySearch,
+  encodeProductSearchQuery,
+  parseSearchHistoryQuery,
+  PRODUCT_SEARCH_PREFIX,
   recentSearchesQuery,
   resolveSearchWhere,
   sortDetectionMatches,
 } from "./search-history.js";
 
-test("recentSearchesQuery defaults to mine and rejects unknown scopes", () => {
-  assert.deepEqual(recentSearchesQuery.parse({}), { scope: "mine" });
-  assert.deepEqual(recentSearchesQuery.parse({ scope: "all" }), { scope: "all" });
+test("recentSearchesQuery defaults to mine/all and rejects unknown scopes or kinds", () => {
+  assert.deepEqual(recentSearchesQuery.parse({}), { scope: "mine", kind: "all" });
+  assert.deepEqual(recentSearchesQuery.parse({ scope: "all", kind: "product" }), {
+    scope: "all",
+    kind: "product",
+  });
+  assert.deepEqual(recentSearchesQuery.parse({ kind: "shelf" }), {
+    scope: "mine",
+    kind: "shelf",
+  });
   assert.equal(recentSearchesQuery.safeParse({ scope: "team" }).success, false);
+  assert.equal(recentSearchesQuery.safeParse({ kind: "text" }).success, false);
 });
 
-test("resolveSearchWhere enforces ADMIN role for all-staff history", () => {
+test("encodeProductSearchQuery and parseSearchHistoryQuery round-trip product and shelf entries", () => {
+  assert.equal(encodeProductSearchQuery("search/u1/abc"), "product:search/u1/abc");
+  assert.equal(encodeProductSearchQuery(null), "product:");
+
+  assert.deepEqual(parseSearchHistoryQuery(null), { kind: "SHELF", queryImageKey: null });
+  assert.deepEqual(parseSearchHistoryQuery("product:search/u1/abc"), {
+    kind: "PRODUCT",
+    queryImageKey: "search/u1/abc",
+  });
+  assert.deepEqual(parseSearchHistoryQuery("product:"), {
+    kind: "PRODUCT",
+    queryImageKey: null,
+  });
+});
+
+test("resolveSearchWhere enforces ADMIN role and applies kind filters", () => {
   assert.deepEqual(resolveSearchWhere("mine", { id: "staff-1", role: "STAFF" }), {
     userId: "staff-1",
   });
@@ -22,6 +48,13 @@ test("resolveSearchWhere enforces ADMIN role for all-staff history", () => {
   assert.deepEqual(resolveSearchWhere("all", { id: "admin-1", role: "ADMIN" }), {});
   assert.deepEqual(resolveSearchWhere("mine", { id: "admin-1", role: "ADMIN" }), {
     userId: "admin-1",
+  });
+  assert.deepEqual(resolveSearchWhere("mine", { id: "staff-1", role: "STAFF" }, "product"), {
+    userId: "staff-1",
+    query: { startsWith: PRODUCT_SEARCH_PREFIX },
+  });
+  assert.deepEqual(resolveSearchWhere("all", { id: "admin-1", role: "ADMIN" }, "shelf"), {
+    OR: [{ query: null }, { query: { not: { startsWith: PRODUCT_SEARCH_PREFIX } } }],
   });
 });
 

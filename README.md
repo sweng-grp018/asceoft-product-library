@@ -27,7 +27,7 @@ Lensistry helps teams keep product details and photos in one place. Workspace ad
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Overview        | Counts and recent products come from PostgreSQL. Available to store managers only.                                                                                                                                                                                  |
 | Products        | Search, pagination, create, edit and delete use the API and persist after reload. Staff and managers can add products. Only managers can edit or remove them. The form shows the five-digit `PH-GR-XXXXX` code assigned by the server. Product codes are read-only. |
-| Photos          | Staff and managers can save shelf photos, open Photo search to scan shelf photos, and review recent search history and bounding boxes. Managers can manage reference photos and correct matches.                                                                    |
+| Photos          | Staff and managers can save shelf photos, open Photo search to scan shelf photos or run quick product lookups, and review recent shelf and product search history with bounding boxes. Managers can manage reference photos and correct matches.                    |
 | Staff           | Managers can list staff, create staff or manager accounts, and reset staff passwords.                                                                                                                                                                               |
 | Profile         | Reads and saves the signed-in user’s real name and email.                                                                                                                                                                                                           |
 | Browse products | Browse by name, brand, or product code without signing in. Sort by name or date added. Signed-in users can search with a product photo when the embedding service is configured.                                                                                    |
@@ -170,34 +170,34 @@ The separate inference project uses `services/onnx_service` as its root. Once co
 
 Express provides JSON endpoints, with Zod validation and role checks at the backend:
 
-| Method       | Path                                   | Role                                           |
-| ------------ | -------------------------------------- | ---------------------------------------------- |
-| POST         | `/auth/register`                       | Public; creates browsing accounts only         |
-| GET/PATCH    | `/auth/me`                             | Signed-in; own profile                         |
-| GET          | `/auth/users`                          | Admin                                          |
-| PATCH        | `/auth/users/:id/password`             | Admin; staff password reset                    |
-| POST         | `/auth/login`                          | Public credential exchange (rate limited)      |
-| POST         | `/auth/users`                          | Admin                                          |
-| GET          | `/products/summary`                    | Admin; dashboard totals and recent products    |
-| GET          | `/products`, `/products/:id`           | Public                                         |
-| GET          | `/products/photos`                     | Staff/admin; paginated photo previews          |
-| GET          | `/products/image-search/status`        | Public                                         |
-| POST         | `/products/image-search`               | Signed-in; transient product-photo matching    |
-| POST         | `/products/image-search/upload`        | Signed-in; presigned PUT for a search photo    |
-| POST         | `/products/code-preview`               | Staff/admin; signed product code preview       |
-| POST         | `/products`                            | Staff/admin; server assigns product code       |
-| PATCH/DELETE | `/products/:id`                        | Admin                                          |
-| POST         | `/products/:id/images`                 | Admin; returns a presigned S3 PUT URL          |
-| POST         | `/products/:id/images/complete`        | Admin; validates and records a photo           |
-| DELETE       | `/products/:id/images/:imageId`        | Admin; deletes a reference photo               |
-| GET          | `/products/:id/images`                 | Staff/admin; private photo links               |
-| POST         | `/products/:id/index`                  | Admin; synchronous reference embedding         |
-| GET/POST     | `/repository`                          | Staff/admin                                    |
-| POST         | `/repository/:id/complete`             | Staff/admin; validates and records a photo     |
-| DELETE       | `/repository/:id`                      | Admin                                          |
-| POST         | `/repository/:id/analyze`              | Staff/admin; YOLO and matching                 |
-| GET          | `/repository/searches/recent`          | Staff: own searches; Admin: `?scope=mine\|all` |
-| PATCH        | `/repository/searches/:id/matches/:id` | Admin; manual correction                       |
+| Method       | Path                                   | Role                                                                        |
+| ------------ | -------------------------------------- | --------------------------------------------------------------------------- |
+| POST         | `/auth/register`                       | Public; creates browsing accounts only                                      |
+| GET/PATCH    | `/auth/me`                             | Signed-in; own profile                                                      |
+| GET          | `/auth/users`                          | Admin                                                                       |
+| PATCH        | `/auth/users/:id/password`             | Admin; staff password reset                                                 |
+| POST         | `/auth/login`                          | Public credential exchange (rate limited)                                   |
+| POST         | `/auth/users`                          | Admin                                                                       |
+| GET          | `/products/summary`                    | Admin; dashboard totals and recent products                                 |
+| GET          | `/products`, `/products/:id`           | Public                                                                      |
+| GET          | `/products/photos`                     | Staff/admin; paginated photo previews                                       |
+| GET          | `/products/image-search/status`        | Public                                                                      |
+| POST         | `/products/image-search`               | Signed-in; transient product-photo matching                                 |
+| POST         | `/products/image-search/upload`        | Signed-in; presigned PUT for a search photo                                 |
+| POST         | `/products/code-preview`               | Staff/admin; signed product code preview                                    |
+| POST         | `/products`                            | Staff/admin; server assigns product code                                    |
+| PATCH/DELETE | `/products/:id`                        | Admin                                                                       |
+| POST         | `/products/:id/images`                 | Admin; returns a presigned S3 PUT URL                                       |
+| POST         | `/products/:id/images/complete`        | Admin; validates and records a photo                                        |
+| DELETE       | `/products/:id/images/:imageId`        | Admin; deletes a reference photo                                            |
+| GET          | `/products/:id/images`                 | Staff/admin; private photo links                                            |
+| POST         | `/products/:id/index`                  | Admin; synchronous reference embedding                                      |
+| GET/POST     | `/repository`                          | Staff/admin                                                                 |
+| POST         | `/repository/:id/complete`             | Staff/admin; validates and records a photo                                  |
+| DELETE       | `/repository/:id`                      | Admin                                                                       |
+| POST         | `/repository/:id/analyze`              | Staff/admin; YOLO and matching                                              |
+| GET          | `/repository/searches/recent`          | Staff: own searches; Admin: `?scope=mine\|all`; `?kind=all\|shelf\|product` |
+| PATCH        | `/repository/searches/:id/matches/:id` | Admin; manual correction                                                    |
 
 To save the code shown in the form, send the preview token as `codeToken` when creating the product. The API rejects caller-supplied `sku` values on create and edit.
 

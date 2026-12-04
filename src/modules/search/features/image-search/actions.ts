@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { api } from "@/lib/api";
 import { actionError, type ActionResult } from "@/lib/action-result";
 import { validateImageFile } from "@/lib/image";
@@ -46,11 +47,13 @@ async function runImageSearch(
   data: { contentType: string } & ({ imageBase64: string } | { uploadId: string }),
 ): Promise<ImageSearchState> {
   try {
-    return await api<SearchResponse>("/products/image-search", {
+    const result = await api<SearchResponse>("/products/image-search", {
       method: "POST",
       data,
       timeout: 125000,
     });
+    revalidatePath("/repository");
+    return result;
   } catch (error) {
     if (error instanceof Error && "status" in error && Number(error.status) >= 500)
       return { error: "Photo search is unavailable right now. Please try again later." };
