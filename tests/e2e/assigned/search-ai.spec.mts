@@ -332,19 +332,19 @@ test("workspace Photo search runs quick lookup, shelf shortcut, and inline shelf
 
     await page.getByRole("tab", { name: "Recent searches", exact: true }).click();
     await expect(page).toHaveURL(/\/repository\?tab=search&mode=history$/);
-    const typeFilter = page.getByRole("group", { name: "Filter by search type", exact: true });
+    const typeFilter = page.getByRole("radiogroup", { name: "Filter by search type", exact: true });
     await typeFilter.getByRole("radio", { name: "Product searches", exact: true }).click();
     await expect(page).toHaveURL(/\/repository\?tab=search&mode=history&kind=product$/);
-    await expect(page.getByRole("heading", { name: /^Product search from / })).toBeVisible();
+    await expect(page.getByText(/^Product search from /)).toBeVisible();
     await expect(
       page
-        .getByRole("region", { name: "Saved search results" })
+        .getByLabel("Saved search results", { exact: true })
         .getByRole("link", { name: key, exact: true }),
     ).toBeVisible();
 
     await typeFilter.getByRole("radio", { name: "Shelf searches", exact: true }).click();
     await expect(page).toHaveURL(/\/repository\?tab=search&mode=history&kind=shelf$/);
-    await expect(page.getByRole("heading", { name: /^Product search from / })).toHaveCount(0);
+    await expect(page.getByText(/^Product search from /)).toHaveCount(0);
 
     await page.getByRole("tab", { name: "Saved shelf scan", exact: true }).click();
     await page.getByRole("button", { name: "Upload new shelf photo", exact: true }).click();
