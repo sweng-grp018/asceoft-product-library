@@ -88,33 +88,33 @@ export function PhotoSearchWorkspace({
         </SectionTabsList>
 
         <TabsContent value="shelf" forceMount className="data-[state=inactive]:hidden">
-          <Card className="max-w-4xl border-line">
-            <CardHeader>
-              <CardTitle>Saved shelf scan</CardTitle>
-              <CardDescription>
-                {serverInferenceEnabled
-                  ? "Pick or upload a store shelf photo to detect products, save search history, and let workspace admins correct matches."
-                  : "Photo search is unavailable right now. You can still save and view shelf photos."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {serverInferenceEnabled ? (
-                <ShelfAnalysisForm
-                  images={images}
-                  products={products}
-                  canCorrectMatches={canCorrectMatches}
-                  initialImageId={initialPhotoId}
-                />
-              ) : (
-                <Button asChild variant="outline">
-                  <Link href={photoLibraryHref("shelf")}>
-                    <Images data-icon="inline-start" aria-hidden />
-                    {images.length ? "View shelf photos" : "Add a shelf photo"}
-                  </Link>
-                </Button>
-              )}
-            </CardContent>
-          </Card>
+          <div className="max-w-4xl">
+            {serverInferenceEnabled ? (
+              <ShelfAnalysisForm
+                images={images}
+                products={products}
+                canCorrectMatches={canCorrectMatches}
+                initialImageId={initialPhotoId}
+              />
+            ) : (
+              <Card className="border-line">
+                <CardHeader>
+                  <CardTitle>Saved shelf scan</CardTitle>
+                  <CardDescription>
+                    Photo search is unavailable right now. You can still save and view shelf photos.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button asChild variant="outline">
+                    <Link href={photoLibraryHref("shelf")}>
+                      <Images data-icon="inline-start" aria-hidden />
+                      {images.length ? "View shelf photos" : "Add a shelf photo"}
+                    </Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </TabsContent>
 
         <TabsContent value="lookup" forceMount className="data-[state=inactive]:hidden">
