@@ -72,8 +72,11 @@ export type Match = {
   manuallySet: boolean;
 };
 
+export type SearchKind = "SHELF" | "PRODUCT";
+
 export type SearchHistoryEntry = {
   id: string;
+  kind: SearchKind;
   createdAt: string;
   imageId: string | null;
   imageUrl: string | null;

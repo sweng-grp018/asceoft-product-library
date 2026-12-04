@@ -1,4 +1,5 @@
 import { test, expect, uniquePhoto, unavailablePhoto } from "../../support/qa.mjs";
+import { deleteUploadedFixture } from "../../../src/api/test-support/qa-storage.js";
 import { test as visitorTest, type Request } from "@playwright/test";
 for (const role of ["ADMIN", "STAFF"] as const) {
   test.describe(role, () => {
@@ -263,6 +264,7 @@ for (const role of ["PUBLIC", "STAFF", "ADMIN"] as const) {
 
 test("workspace Photo search runs quick lookup, shelf shortcut, and inline shelf upload without leaving /repository", async ({
   page,
+  account,
   key,
   db,
 }) => {
@@ -288,41 +290,87 @@ test("workspace Photo search runs quick lookup, shelf shortcut, and inline shelf
     },
   });
 
-  await page.goto("/repository?tab=search");
-  await page.getByRole("tab", { name: "Quick photo lookup", exact: true }).click();
-  await expect(page).toHaveURL(/\/repository\?tab=search&mode=lookup$/);
+  const user = await db.user.findUniqueOrThrow({ where: { email: account.email } });
+  const createdProductSearchIds: string[] = [];
+  const createdObjectKeys: string[] = [];
 
-  await page.route("**/qa/" + key + "?*", (route) =>
-    route.fulfill({ contentType: "image/png", body: photo.buffer }),
-  );
-  await page.getByLabel("Photo to look up", { exact: true }).setInputFiles(photo);
-  await page.getByRole("button", { name: "Find matching products" }).click();
-  const match = page
-    .getByRole("region", { name: "Image search results" })
-    .getByRole("link", { name: new RegExp(key) });
-  await expect(match).toHaveAttribute("href", "/products/" + product.id + "?from=photo-search");
-  await match.click();
-  await expect(page).toHaveURL(new RegExp(`/products/${product.id}\\?from=photo-search$`));
-  await page.getByRole("link", { name: "Back to Photo search", exact: true }).click();
-  await expect(page).toHaveURL(/\/repository\?tab=search&mode=lookup$/);
+  try {
+    await page.goto("/repository?tab=search");
+    await page.getByRole("tab", { name: "Quick photo lookup", exact: true }).click();
+    await expect(page).toHaveURL(/\/repository\?tab=search&mode=lookup$/);
 
-  await page.getByRole("tab", { name: "Saved shelf scan", exact: true }).click();
-  await page.getByRole("button", { name: "Upload new shelf photo", exact: true }).click();
-  const uploadForm = page
-    .locator("form")
-    .filter({ has: page.locator("#search-upload-shelf-photo") });
-  await uploadForm.getByLabel("Photo", { exact: true }).setInputFiles(photo);
-  const put = page.waitForResponse(
-    (r) => r.request().method() === "PUT" && r.url().includes("/shelf/"),
-  );
-  await uploadForm.getByRole("button", { name: "Save photo" }).click();
-  const uploadedId = new URL((await put).url()).pathname.split("/").pop()!;
-  await expect(page.locator('input[name="imageId"]')).toHaveValue(uploadedId);
+    await page.route("**/qa/" + key + "?*", (route) =>
+      route.fulfill({ contentType: "image/png", body: photo.buffer }),
+    );
+    await page.getByLabel("Photo to look up", { exact: true }).setInputFiles(photo);
+    await page.getByRole("button", { name: "Find matching products" }).click();
+    const match = page
+      .getByRole("region", { name: "Image search results" })
+      .getByRole("link", { name: new RegExp(key) });
+    await expect(match).toHaveAttribute("href", "/products/" + product.id + "?from=photo-search");
+    await match.click();
+    await expect(page).toHaveURL(new RegExp(`/products/${product.id}\\?from=photo-search$`));
+    await page.getByRole("link", { name: "Back to Photo search", exact: true }).click();
+    await expect(page).toHaveURL(/\/repository\?tab=search&mode=lookup$/);
 
-  await page.goto("/repository?tab=shelf");
-  await page.locator(`[href="/repository?tab=search&mode=shelf&photo=${uploadedId}"]`).click();
-  await expect(page).toHaveURL(
-    new RegExp(`/repository\\?tab=search&mode=shelf&photo=${uploadedId}$`),
-  );
-  await expect(page.locator('input[name="imageId"]')).toHaveValue(uploadedId);
+    const productHistoryRows = await db.searchHistory.findMany({
+      where: {
+        userId: user.id,
+        query: { startsWith: "product:" },
+        matches: { some: { productId: product.id } },
+      },
+      select: { id: true, query: true },
+    });
+    expect(productHistoryRows).toHaveLength(1);
+    for (const row of productHistoryRows) {
+      createdProductSearchIds.push(row.id);
+      if (row.query?.startsWith("product:")) {
+        const objectKey = row.query.slice("product:".length);
+        if (objectKey) createdObjectKeys.push(objectKey);
+      }
+    }
+
+    await page.getByRole("tab", { name: "Recent searches", exact: true }).click();
+    await expect(page).toHaveURL(/\/repository\?tab=search&mode=history$/);
+    const typeFilter = page.getByRole("group", { name: "Filter by search type", exact: true });
+    await typeFilter.getByRole("radio", { name: "Product searches", exact: true }).click();
+    await expect(page).toHaveURL(/\/repository\?tab=search&mode=history&kind=product$/);
+    await expect(page.getByRole("heading", { name: /^Product search from / })).toBeVisible();
+    await expect(
+      page
+        .getByRole("region", { name: "Saved search results" })
+        .getByRole("link", { name: key, exact: true }),
+    ).toBeVisible();
+
+    await typeFilter.getByRole("radio", { name: "Shelf searches", exact: true }).click();
+    await expect(page).toHaveURL(/\/repository\?tab=search&mode=history&kind=shelf$/);
+    await expect(page.getByRole("heading", { name: /^Product search from / })).toHaveCount(0);
+
+    await page.getByRole("tab", { name: "Saved shelf scan", exact: true }).click();
+    await page.getByRole("button", { name: "Upload new shelf photo", exact: true }).click();
+    const uploadForm = page
+      .locator("form")
+      .filter({ has: page.locator("#search-upload-shelf-photo") });
+    await uploadForm.getByLabel("Photo", { exact: true }).setInputFiles(photo);
+    const put = page.waitForResponse(
+      (r) => r.request().method() === "PUT" && r.url().includes("/shelf/"),
+    );
+    await uploadForm.getByRole("button", { name: "Save photo" }).click();
+    const uploadedId = new URL((await put).url()).pathname.split("/").pop()!;
+    await expect(page.locator('input[name="imageId"]')).toHaveValue(uploadedId);
+
+    await page.goto("/repository?tab=shelf");
+    await page.locator(`[href="/repository?tab=search&mode=shelf&photo=${uploadedId}"]`).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/repository\\?tab=search&mode=shelf&photo=${uploadedId}$`),
+    );
+    await expect(page.locator('input[name="imageId"]')).toHaveValue(uploadedId);
+  } finally {
+    if (createdProductSearchIds.length > 0) {
+      await db.searchHistory.deleteMany({ where: { id: { in: createdProductSearchIds } } });
+    }
+    for (const objectKey of createdObjectKeys) {
+      await deleteUploadedFixture(objectKey).catch(() => {});
+    }
+  }
 });

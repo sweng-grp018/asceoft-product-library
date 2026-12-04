@@ -26,7 +26,7 @@ export function AnnotatedShelfPhoto({
     return (
       <div className="flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-brand-tint/40 p-6 text-center">
         <ImageOff className="size-6 text-ink-muted" aria-hidden />
-        <p className="text-sm font-medium text-brand-ink">Original shelf photo is unavailable</p>
+        <p className="text-sm font-medium text-brand-ink">Original photo is unavailable</p>
         <p className="max-w-sm text-xs text-ink-muted">
           The photo may have been removed from storage, but saved matches and manual corrections
           remain editable.
