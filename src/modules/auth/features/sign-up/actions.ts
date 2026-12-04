@@ -1,7 +1,9 @@
 "use server";
 import { z } from "zod";
+import { headers } from "next/headers";
 import { api } from "@/lib/api";
 import { actionError, type ActionResult } from "@/lib/action-result";
+import { authRateLimitHeaders } from "../../server/rate-limit-headers";
 
 const registration = z.object({
   name: z.string().trim().min(2).max(100),
@@ -15,7 +17,11 @@ export async function registerAccount(data: FormData): Promise<ActionResult> {
   if (input.data.password !== data.get("confirmPassword"))
     return { error: "Your passwords do not match." };
   try {
-    await api("/auth/register", { method: "POST", data: input.data }, false);
+    await api(
+      "/auth/register",
+      { method: "POST", data: input.data, headers: authRateLimitHeaders(await headers()) },
+      false,
+    );
     return {
       message:
         "Your account is ready. Sign in to browse products. Staff access is provided by a workspace admin.",
