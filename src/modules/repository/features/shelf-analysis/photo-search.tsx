@@ -5,6 +5,7 @@ import { can } from "@/modules/auth/server/permissions";
 import { formatShelfPhotoDate } from "@/modules/repository/features/photo-library/shelf-photos";
 import type {
   PhotoSearchMode,
+  SearchHistoryKindFilter,
   SearchHistoryScope,
 } from "@/modules/repository/features/photo-library/photo-library-location";
 import { PhotoSearchWorkspace } from "./photo-search-workspace";
@@ -13,10 +14,12 @@ export async function PhotoSearch({
   initialMode = "shelf",
   initialPhotoId,
   initialScope = "mine",
+  initialKind = "all",
 }: {
   initialMode?: PhotoSearchMode;
   initialPhotoId?: string;
   initialScope?: SearchHistoryScope;
+  initialKind?: SearchHistoryKindFilter;
 }) {
   const account = await currentAccount();
   if (!account || account.role === "PUBLIC") return null;
@@ -29,7 +32,9 @@ export async function PhotoSearch({
       images: { id: string; url: string; createdAt: string }[];
       serverInferenceEnabled: boolean;
     }>("/repository"),
-    api<{ searches: SearchHistoryEntry[] }>(`/repository/searches/recent?scope=${scope}`),
+    api<{ searches: SearchHistoryEntry[] }>(
+      `/repository/searches/recent?scope=${scope}&kind=${initialKind}`,
+    ),
     allProducts(),
   ]);
 
@@ -38,6 +43,7 @@ export async function PhotoSearch({
       initialMode={initialMode}
       initialPhotoId={initialPhotoId}
       initialScope={scope}
+      initialKind={initialKind}
       initialSearches={searches}
       serverInferenceEnabled={serverInferenceEnabled}
       images={images.map(({ id, url, createdAt }) => ({

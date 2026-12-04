@@ -2,6 +2,7 @@ export type PhotoTab = "shelf" | "products" | "search";
 export type ProductPhotoStatus = "all" | "ready" | "not-ready";
 export type PhotoSearchMode = "shelf" | "lookup" | "history";
 export type SearchHistoryScope = "mine" | "all";
+export type SearchHistoryKindFilter = "all" | "shelf" | "product";
 
 export const photoTabCookie = "lensistry_photo_tab";
 
@@ -49,6 +50,14 @@ export function parseSearchHistoryScope(
   return isAdmin && singleParam(value) === "all" ? "all" : "mine";
 }
 
+export function parseSearchHistoryKind(
+  value: string | string[] | undefined,
+): SearchHistoryKindFilter {
+  const param = singleParam(value);
+  if (param === "shelf" || param === "product") return param;
+  return "all";
+}
+
 export function parsePhotoId(value: string | string[] | undefined): string | undefined {
   const param = singleParam(value);
   if (param && uuidPattern.test(param)) return param;
@@ -61,6 +70,7 @@ export type PhotoLibraryHrefOptions = {
   mode?: PhotoSearchMode;
   photo?: string;
   scope?: SearchHistoryScope;
+  kind?: SearchHistoryKindFilter;
 };
 
 export function photoLibraryHref(tab: PhotoTab, options: number | PhotoLibraryHrefOptions = {}) {
@@ -81,6 +91,7 @@ export function photoLibraryHref(tab: PhotoTab, options: number | PhotoLibraryHr
     } else if (opts.mode === "history") {
       params.set("mode", "history");
       if (opts.scope === "all") params.set("scope", "all");
+      if (opts.kind && opts.kind !== "all") params.set("kind", opts.kind);
     }
   }
 

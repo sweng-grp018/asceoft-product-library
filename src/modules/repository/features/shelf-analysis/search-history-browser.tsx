@@ -1,15 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ImageOff } from "lucide-react";
 import { cn } from "cn";
 import type { Match, SearchHistoryEntry } from "@/lib/api";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { photoLibraryHref } from "../photo-library/photo-library-location";
+import {
+  photoLibraryHref,
+  type SearchHistoryKindFilter,
+  type SearchHistoryScope,
+} from "../photo-library/photo-library-location";
 import { summarizeMatches } from "./match-status";
 import { ShelfResultInspector, type ProductChoice } from "./shelf-result-inspector";
 
@@ -25,27 +30,61 @@ function formatSearchDate(value: string) {
   return searchDate.format(new Date(value));
 }
 
+function emptyHistoryCopy(kind: SearchHistoryKindFilter, scope: SearchHistoryScope) {
+  if (kind === "product") {
+    return {
+      title: "No recent product searches",
+      description:
+        scope === "all"
+          ? "No staff product photo lookups have been recorded yet."
+          : "Run Quick photo lookup or Search by image to inspect matches and review history here.",
+    };
+  }
+  if (kind === "shelf") {
+    return {
+      title: "No recent shelf searches",
+      description:
+        scope === "all"
+          ? "No staff shelf-photo searches have been recorded yet."
+          : "Run Find products on a saved shelf photo to inspect matches and save corrections here.",
+    };
+  }
+  return {
+    title: "No recent searches",
+    description:
+      scope === "all"
+        ? "No staff photo searches have been recorded yet."
+        : "Scan a shelf photo or run Quick photo lookup to inspect matches and review history here.",
+  };
+}
+
 export function SearchHistoryBrowser({
   initialSearches,
   products,
   isAdmin,
   canCorrectMatches,
   scope,
+  kind,
   serverInferenceEnabled,
   onScanShelf,
+  onQuickLookup,
 }: {
   initialSearches: SearchHistoryEntry[];
   products: ProductChoice[];
   isAdmin: boolean;
   canCorrectMatches: boolean;
-  scope: "mine" | "all";
+  scope: SearchHistoryScope;
+  kind: SearchHistoryKindFilter;
   serverInferenceEnabled: boolean;
   onScanShelf?: () => void;
+  onQuickLookup?: () => void;
 }) {
   const router = useRouter();
   const [searches, setSearches] = useState<SearchHistoryEntry[]>(initialSearches);
   const [filter, setFilter] = useState<HistoryFilter>("all");
+  const [activeKind, setActiveKind] = useState<SearchHistoryKindFilter>(kind);
   const [selectedId, setSelectedId] = useState<string | null>(initialSearches[0]?.id ?? null);
+  const [isNavigating, startNavTransition] = useTransition();
 
   useEffect(() => {
     setSearches(initialSearches);
@@ -55,6 +94,24 @@ export function SearchHistoryBrowser({
         : (initialSearches[0]?.id ?? null),
     );
   }, [initialSearches]);
+
+  useEffect(() => {
+    setActiveKind(kind);
+  }, [kind]);
+
+  function navigateHistory(nextScope: SearchHistoryScope, nextKind: SearchHistoryKindFilter) {
+    setActiveKind(nextKind);
+    startNavTransition(() => {
+      router.push(
+        photoLibraryHref("search", {
+          mode: "history",
+          scope: nextScope,
+          kind: nextKind,
+        }),
+        { scroll: false },
+      );
+    });
+  }
 
   const filteredSearches = useMemo(() => {
     return searches.filter((entry) => {
@@ -80,118 +137,142 @@ export function SearchHistoryBrowser({
     );
   }
 
-  if (searches.length === 0) {
-    return (
-      <Card className="border-line">
-        <CardHeader>
-          <CardTitle>No recent shelf searches</CardTitle>
-          <CardDescription>
-            {scope === "all"
-              ? "No staff shelf-photo searches have been recorded yet."
-              : "Run Find products on a saved shelf photo to inspect matches and save corrections here."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-3">
-          {isAdmin && scope === "all" && (
-            <Button
-              variant="outline"
-              onClick={() =>
-                router.push(photoLibraryHref("search", { mode: "history" }), { scroll: false })
-              }
-            >
-              View my searches
-            </Button>
-          )}
-          {serverInferenceEnabled && onScanShelf ? (
-            <Button variant="outline" onClick={onScanShelf}>
-              Scan a shelf photo
-            </Button>
-          ) : (
-            <Button asChild variant="outline">
-              <Link
-                href={
-                  serverInferenceEnabled
-                    ? photoLibraryHref("search", { mode: "shelf" })
-                    : photoLibraryHref("shelf")
-                }
-              >
-                {serverInferenceEnabled ? "Scan a shelf photo" : "View shelf photos"}
-              </Link>
-            </Button>
-          )}
-        </CardContent>
-      </Card>
-    );
-  }
+  const showToolbar = searches.length > 0 || activeKind !== "all" || scope === "all";
+  const emptyCopy = emptyHistoryCopy(activeKind, scope);
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          spacing={0}
-          aria-label="Filter searches"
-          value={filter}
-          onValueChange={(value) => {
-            if (value) setFilter(value as HistoryFilter);
-          }}
-        >
-          <ToggleGroupItem value="all">All ({searches.length})</ToggleGroupItem>
-          <ToggleGroupItem value="needs_review">Needs review</ToggleGroupItem>
-          <ToggleGroupItem value="manual">Manually set</ToggleGroupItem>
-        </ToggleGroup>
+      {showToolbar && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              aria-label="Filter by search type"
+              value={activeKind}
+              onValueChange={(value) => {
+                if (!value || value === activeKind) return;
+                navigateHistory(scope, value as SearchHistoryKindFilter);
+              }}
+            >
+              <ToggleGroupItem value="all">All types</ToggleGroupItem>
+              <ToggleGroupItem value="shelf">Shelf searches</ToggleGroupItem>
+              <ToggleGroupItem value="product">Product searches</ToggleGroupItem>
+            </ToggleGroup>
 
-        {isAdmin && (
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            spacing={0}
-            aria-label="Search owner scope"
-            value={scope}
-            onValueChange={(value) => {
-              if (!value || value === scope) return;
-              router.push(
-                photoLibraryHref("search", {
-                  mode: "history",
-                  scope: value === "all" ? "all" : "mine",
-                }),
-                { scroll: false },
-              );
-            }}
-          >
-            <ToggleGroupItem value="mine">My searches</ToggleGroupItem>
-            <ToggleGroupItem value="all">All staff</ToggleGroupItem>
-          </ToggleGroup>
-        )}
-      </div>
+            {searches.length > 0 && (
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                size="sm"
+                spacing={0}
+                aria-label="Filter by match status"
+                value={filter}
+                onValueChange={(value) => {
+                  if (value) setFilter(value as HistoryFilter);
+                }}
+              >
+                <ToggleGroupItem value="all">All ({searches.length})</ToggleGroupItem>
+                <ToggleGroupItem value="needs_review">Needs review</ToggleGroupItem>
+                <ToggleGroupItem value="manual">Manually set</ToggleGroupItem>
+              </ToggleGroup>
+            )}
+          </div>
 
-      {filteredSearches.length === 0 ? (
+          {isAdmin && (
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              spacing={0}
+              aria-label="Search owner scope"
+              value={scope}
+              onValueChange={(value) => {
+                if (!value || value === scope) return;
+                navigateHistory(value === "all" ? "all" : "mine", activeKind);
+              }}
+            >
+              <ToggleGroupItem value="mine">My searches</ToggleGroupItem>
+              <ToggleGroupItem value="all">All staff</ToggleGroupItem>
+            </ToggleGroup>
+          )}
+        </div>
+      )}
+
+      {searches.length === 0 ? (
+        <Card className={cn("border-line transition-opacity", isNavigating && "opacity-70")}>
+          <CardHeader>
+            <CardTitle>{emptyCopy.title}</CardTitle>
+            <CardDescription>{emptyCopy.description}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-3">
+            {activeKind !== "all" && (
+              <Button variant="outline" onClick={() => navigateHistory(scope, "all")}>
+                Show all types
+              </Button>
+            )}
+            {isAdmin && scope === "all" && (
+              <Button variant="outline" onClick={() => navigateHistory("mine", activeKind)}>
+                View my searches
+              </Button>
+            )}
+            {activeKind !== "product" &&
+              (serverInferenceEnabled && onScanShelf ? (
+                <Button variant="outline" onClick={onScanShelf}>
+                  Scan a shelf photo
+                </Button>
+              ) : (
+                <Button asChild variant="outline">
+                  <Link
+                    href={
+                      serverInferenceEnabled
+                        ? photoLibraryHref("search", { mode: "shelf" })
+                        : photoLibraryHref("shelf")
+                    }
+                  >
+                    {serverInferenceEnabled ? "Scan a shelf photo" : "View shelf photos"}
+                  </Link>
+                </Button>
+              ))}
+            {activeKind !== "shelf" && serverInferenceEnabled && onQuickLookup && (
+              <Button variant="outline" onClick={onQuickLookup}>
+                Quick photo lookup
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      ) : filteredSearches.length === 0 ? (
         <Card className="border-line">
           <CardHeader>
             <CardTitle>No searches match this filter</CardTitle>
             <CardDescription>
-              Try switching back to all searches to review the rest of your history.
+              Try switching back to all statuses to review the rest of your history.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="outline" size="sm" onClick={() => setFilter("all")}>
-              Show all searches
+              Show all statuses
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
+        <div
+          className={cn(
+            "grid items-start gap-6 transition-opacity lg:grid-cols-[320px_1fr]",
+            isNavigating && "opacity-70",
+          )}
+        >
           <div
             role="list"
-            aria-label="Recent shelf searches"
+            aria-label="Recent searches"
             className="flex max-h-[680px] flex-col gap-2.5 overflow-y-auto pr-1"
           >
             {filteredSearches.map((entry) => {
               const summary = summarizeMatches(entry.matches);
               const active = entry.id === selectedSearch?.id;
+              const isProduct = entry.kind === "PRODUCT";
               const dateLabel = formatSearchDate(entry.createdAt);
               const details = [
                 `${summary.total} ${summary.total === 1 ? "item" : "items"}`,
@@ -227,12 +308,25 @@ export function SearchHistoryBrowser({
                     </span>
                   )}
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <time
-                      dateTime={entry.createdAt}
-                      className="truncate text-sm font-medium text-brand-ink"
-                    >
-                      {dateLabel}
-                    </time>
+                    <div className="flex items-center justify-between gap-2">
+                      <time
+                        dateTime={entry.createdAt}
+                        className="truncate text-sm font-medium text-brand-ink"
+                      >
+                        {dateLabel}
+                      </time>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "h-5 rounded-full px-2 text-[10px] font-semibold",
+                          isProduct
+                            ? "border-brand/25 bg-brand-tint text-brand-ink"
+                            : "border-line bg-status-pending-bg text-status-pending-fg",
+                        )}
+                      >
+                        {isProduct ? "Product" : "Shelf"}
+                      </Badge>
+                    </div>
                     {scope === "all" && (
                       <span className="truncate text-xs text-ink-muted">
                         {entry.user?.name ?? "Removed staff account"}
@@ -248,7 +342,10 @@ export function SearchHistoryBrowser({
           {selectedSearch && (
             <Card className="border-line">
               <CardHeader>
-                <CardTitle>Search from {formatSearchDate(selectedSearch.createdAt)}</CardTitle>
+                <CardTitle>
+                  {selectedSearch.kind === "PRODUCT" ? "Product search" : "Shelf search"} from{" "}
+                  {formatSearchDate(selectedSearch.createdAt)}
+                </CardTitle>
                 <CardDescription>
                   {scope === "all" && selectedSearch.user
                     ? `Checked by ${selectedSearch.user.name}. Select a box or item below to review or update its product.`
@@ -259,7 +356,7 @@ export function SearchHistoryBrowser({
                 <ShelfResultInspector
                   searchId={selectedSearch.id}
                   imageUrl={selectedSearch.imageUrl}
-                  imageAlt={`Shelf photo searched on ${formatSearchDate(selectedSearch.createdAt)}`}
+                  imageAlt={`${selectedSearch.kind === "PRODUCT" ? "Product photo" : "Shelf photo"} searched on ${formatSearchDate(selectedSearch.createdAt)}`}
                   ariaLabel="Saved search results"
                   matches={selectedSearch.matches}
                   products={products}

@@ -15,6 +15,7 @@ import {
   parsePhotoTab,
   parseProductPhotoQuery,
   parseProductPhotoStatus,
+  parseSearchHistoryKind,
   parseSearchHistoryScope,
   photoTabCookie,
 } from "@/modules/repository/features/photo-library/photo-library-location";
@@ -30,6 +31,7 @@ type Props = {
     mode?: string | string[];
     photo?: string | string[];
     scope?: string | string[];
+    kind?: string | string[];
   }>;
 };
 
@@ -48,7 +50,7 @@ export default function Photos(props: Props) {
 }
 
 async function PhotoLibrary({ searchParams }: Props) {
-  const { tab, page, q, status, mode, photo, scope } = await searchParams;
+  const { tab, page, q, status, mode, photo, scope, kind } = await searchParams;
   const account = await currentAccount();
   const requested = parsePhotoTab(tab);
   const active =
@@ -56,6 +58,7 @@ async function PhotoLibrary({ searchParams }: Props) {
   const photoId = parsePhotoId(photo);
   const searchMode = parsePhotoSearchMode(mode, Boolean(photoId));
   const historyScope = parseSearchHistoryScope(scope, account?.role === "ADMIN");
+  const historyKind = parseSearchHistoryKind(kind);
 
   return (
     <PhotoTabs active={active} explicit={Boolean(requested)}>
@@ -73,6 +76,7 @@ async function PhotoLibrary({ searchParams }: Props) {
             initialMode={searchMode}
             initialPhotoId={photoId}
             initialScope={historyScope}
+            initialKind={historyKind}
           />
         )}
       </Suspense>
