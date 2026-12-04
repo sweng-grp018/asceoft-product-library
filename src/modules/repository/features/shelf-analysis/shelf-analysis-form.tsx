@@ -301,7 +301,7 @@ export function ShelfAnalysisForm({
           imageAlt="Analyzed shelf photo"
           imageWidth={result.width}
           imageHeight={result.height}
-          layout="grid"
+          cardSurface="card"
           matches={matches}
           products={products}
           canCorrectMatches={canCorrectMatches}

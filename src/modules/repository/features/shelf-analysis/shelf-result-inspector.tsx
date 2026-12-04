@@ -28,7 +28,7 @@ export function ShelfResultInspector({
   imageWidth,
   imageHeight,
   ariaLabel = "Shelf photo results",
-  layout = "split",
+  cardSurface = "background",
   matches,
   products,
   canCorrectMatches,
@@ -40,7 +40,7 @@ export function ShelfResultInspector({
   imageWidth?: number;
   imageHeight?: number;
   ariaLabel?: string;
-  layout?: "split" | "grid";
+  cardSurface?: "card" | "background";
   matches: Match[];
   products: ProductChoice[];
   canCorrectMatches: boolean;
@@ -120,62 +120,22 @@ export function ShelfResultInspector({
         )}
       </div>
 
-      <div
-        className={cn(
-          layout === "grid"
-            ? "flex flex-col gap-5"
-            : "grid items-start gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,1fr)]",
-        )}
-      >
-        <div className={layout === "split" ? "xl:sticky xl:top-6" : undefined}>
-          <AnnotatedShelfPhoto
-            imageUrl={imageUrl}
-            alt={imageAlt}
-            matches={matches}
-            selectedMatchId={selectedMatchId}
-            onSelectMatch={selectFromPhoto}
-          />
-        </div>
+      <div className="@container flex flex-col gap-5">
+        <AnnotatedShelfPhoto
+          imageUrl={imageUrl}
+          alt={imageAlt}
+          matches={matches}
+          selectedMatchId={selectedMatchId}
+          onSelectMatch={selectFromPhoto}
+        />
 
         {matches.length > 0 && (
-          <div
-            className={cn(
-              layout === "grid"
-                ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                : "flex flex-col gap-3",
-            )}
-          >
+          <div className="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3">
             {matches.map((match, index) => {
               const status = getMatchStatus(match);
               const meta = MATCH_STATUS_META[status];
               const isSelected = match.id === selectedMatchId;
               const similarity = formatSimilarity(match.similarityScore);
-              const crop = (
-                <DetectedCropThumbnail
-                  imageUrl={imageUrl}
-                  boundingBox={match.boundingBox}
-                  imageWidth={imageWidth}
-                  imageHeight={imageHeight}
-                  itemNumber={index + 1}
-                />
-              );
-              const productDetails = match.product ? (
-                <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <Link
-                    href={`/products/${match.product.id}`}
-                    className={cn(
-                      "font-medium text-brand hover:underline",
-                      layout === "grid" ? "wrap-anywhere" : "truncate",
-                    )}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {match.product.name}
-                  </Link>
-                  <span className="font-mono text-ink-muted">{match.product.sku}</span>
-                </div>
-              ) : (
-                <span className="text-ink-muted">No catalog match</span>
-              );
 
               return (
                 <section
@@ -189,7 +149,7 @@ export function ShelfResultInspector({
                     "flex h-full flex-col gap-3 rounded-xl border p-4 transition-colors",
                     isSelected
                       ? "border-brand bg-brand-tint/35"
-                      : layout === "grid"
+                      : cardSurface === "card"
                         ? "border-line bg-card hover:border-brand/40"
                         : "border-line bg-background hover:border-brand/40",
                   )}
@@ -218,57 +178,52 @@ export function ShelfResultInspector({
                     </Badge>
                   </div>
 
-                  {layout === "grid" ? (
-                    <>
-                      <div className="flex items-center gap-3">
-                        {crop}
-                        <div className="flex min-w-0 flex-col gap-1 text-xs">
-                          {similarity && (
-                            <span className="font-mono font-medium text-ink-muted tabular-nums">
-                              Similarity {similarity}
-                            </span>
-                          )}
-                          {imageUrl && (
-                            <span className="text-ink-muted">Click thumbnail to enlarge</span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="min-w-0 text-xs">{productDetails}</div>
-                      {canCorrectMatches && (
-                        <div className="mt-auto">
-                          <MatchChoice
-                            searchId={searchId}
-                            matchId={match.id}
-                            productId={match.productId}
-                            products={products}
-                            onMatchUpdated={onMatchUpdated}
-                          />
-                        </div>
+                  <div className="flex items-center gap-3">
+                    <DetectedCropThumbnail
+                      imageUrl={imageUrl}
+                      boundingBox={match.boundingBox}
+                      imageWidth={imageWidth}
+                      imageHeight={imageHeight}
+                      itemNumber={index + 1}
+                    />
+                    <div className="flex min-w-0 flex-col gap-1 text-xs">
+                      {similarity && (
+                        <span className="font-mono font-medium text-ink-muted tabular-nums">
+                          Similarity {similarity}
+                        </span>
                       )}
-                    </>
-                  ) : (
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                      {crop}
-                      <div className="flex min-w-0 flex-1 flex-col gap-3">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-                          {productDetails}
-                          {similarity && (
-                            <span className="font-mono text-ink-muted tabular-nums">
-                              Similarity {similarity}
-                            </span>
-                          )}
-                        </div>
+                      {imageUrl && (
+                        <span className="text-ink-muted">Click thumbnail to enlarge</span>
+                      )}
+                    </div>
+                  </div>
 
-                        {canCorrectMatches && (
-                          <MatchChoice
-                            searchId={searchId}
-                            matchId={match.id}
-                            productId={match.productId}
-                            products={products}
-                            onMatchUpdated={onMatchUpdated}
-                          />
-                        )}
+                  <div className="min-w-0 text-xs">
+                    {match.product ? (
+                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <Link
+                          href={`/products/${match.product.id}`}
+                          className="font-medium text-brand wrap-anywhere hover:underline"
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          {match.product.name}
+                        </Link>
+                        <span className="font-mono text-ink-muted">{match.product.sku}</span>
                       </div>
+                    ) : (
+                      <span className="text-ink-muted">No catalog match</span>
+                    )}
+                  </div>
+
+                  {canCorrectMatches && (
+                    <div className="mt-auto">
+                      <MatchChoice
+                        searchId={searchId}
+                        matchId={match.id}
+                        productId={match.productId}
+                        products={products}
+                        onMatchUpdated={onMatchUpdated}
+                      />
                     </div>
                   )}
                 </section>
