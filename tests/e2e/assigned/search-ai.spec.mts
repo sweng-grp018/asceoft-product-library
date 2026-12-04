@@ -332,13 +332,13 @@ test("workspace Photo search runs quick lookup, shelf shortcut, and inline shelf
 
     await page.getByRole("tab", { name: "Recent searches", exact: true }).click();
     await expect(page).toHaveURL(/\/repository\?tab=search&mode=history$/);
-    const typeFilter = page.getByRole("group", { name: "Filter by search type", exact: true });
+    const typeFilter = page.getByRole("radiogroup", { name: "Filter by search type", exact: true });
     await typeFilter.getByRole("radio", { name: "Product searches", exact: true }).click();
     await expect(page).toHaveURL(/\/repository\?tab=search&mode=history&kind=product$/);
     await expect(page.getByRole("heading", { name: /^Product search from / })).toBeVisible();
     await expect(
       page
-        .getByRole("region", { name: "Saved search results" })
+        .getByLabel("Saved search results", { exact: true })
         .getByRole("link", { name: key, exact: true }),
     ).toBeVisible();
 
