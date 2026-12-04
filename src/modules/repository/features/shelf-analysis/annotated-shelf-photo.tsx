@@ -12,12 +12,14 @@ export function AnnotatedShelfPhoto({
   matches,
   selectedMatchId,
   onSelectMatch,
+  onDimensionsChange,
 }: {
   imageUrl: string | null;
   alt: string;
   matches: Match[];
   selectedMatchId: string | null;
   onSelectMatch: (matchId: string) => void;
+  onDimensionsChange?: (dimensions: { width: number; height: number } | null) => void;
 }) {
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -46,10 +48,15 @@ export function AnnotatedShelfPhoto({
           onLoad={(event) => {
             const { naturalWidth, naturalHeight } = event.currentTarget;
             if (naturalWidth > 0 && naturalHeight > 0) {
-              setDimensions({ width: naturalWidth, height: naturalHeight });
+              const next = { width: naturalWidth, height: naturalHeight };
+              setDimensions(next);
+              onDimensionsChange?.(next);
             }
           }}
-          onError={() => setFailed(true)}
+          onError={() => {
+            setFailed(true);
+            onDimensionsChange?.(null);
+          }}
           className="block max-h-[460px] w-auto max-w-full object-contain select-none"
         />
         {dimensions &&
