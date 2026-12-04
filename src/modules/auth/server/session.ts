@@ -3,6 +3,7 @@ import axios from "axios";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import { apiUrl } from "@/lib/api-url";
+import { authRateLimitHeaders } from "./rate-limit-headers";
 
 const credentials = z.object({ email: z.email(), password: z.string().min(1) });
 
@@ -13,14 +14,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
       credentials: { email: {}, password: {} },
-      authorize: async (raw) => {
+      authorize: async (raw, request) => {
         const input = credentials.safeParse(raw);
         if (!input.success) return null;
         try {
           const { data: result } = await axios.post<{
             accessToken: string;
             user: { id: string; name: string; email: string; role: "ADMIN" | "STAFF" | "PUBLIC" };
-          }>(apiUrl("/auth/login").toString(), input.data, { timeout: 15000 });
+          }>(apiUrl("/auth/login").toString(), input.data, {
+            headers: authRateLimitHeaders(request.headers),
+            timeout: 15000,
+          });
           return { ...result.user, accessToken: result.accessToken };
         } catch {
           return null;

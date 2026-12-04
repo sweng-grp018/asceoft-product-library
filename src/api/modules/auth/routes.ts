@@ -10,13 +10,14 @@ import {
   type AuthenticatedRequest,
 } from "../../lib/auth.js";
 import { profileInput, registrationInput, passwordInput } from "./input.js";
+import { authRateLimitOptions } from "./rate-limit.js";
 
 export const authRoutes = Router();
 const loginSchema = z.object({ email: z.email(), password: z.string().min(1) });
 
 authRoutes.post(
   "/login",
-  rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: "draft-8", legacyHeaders: false }),
+  rateLimit({ windowMs: 15 * 60_000, limit: 10, ...authRateLimitOptions }),
   async (req, res) => {
     const input = loginSchema.safeParse(req.body);
     if (!input.success) {
@@ -63,7 +64,7 @@ authRoutes.patch("/me", authenticate, async (req: AuthenticatedRequest, res) => 
 
 authRoutes.post(
   "/register",
-  rateLimit({ windowMs: 3600000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false }),
+  rateLimit({ windowMs: 60 * 60_000, limit: 5, ...authRateLimitOptions }),
   async (req, res) => {
     const input = registrationInput.safeParse(req.body);
     if (!input.success) {
